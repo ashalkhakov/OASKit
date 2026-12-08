@@ -2,9 +2,9 @@ name: Build
 
 # OASKit, built, tested and installed the familiar way (make, make check,
 # make install) by gnustep-release-actions' workflows, the same as every
-# repository's. Every push uploads what is installed: the library, for what
-# builds on OASKit; on macOS, OASKit.xcframework (macOS, iOS, the iOS
-# Simulator). A v* tag (or a run started by hand with one) also releases
+# repository's. Every push uploads what is installed: the libraries
+# (OASRuntime, OASKit), for what builds on them; on macOS, their
+# xcframeworks (macOS, iOS, the iOS Simulator). A v* tag (or a run started by hand with one) also releases
 # them, attached to the tag's release (a pre-release when the tag has a
 # '-'). What it builds on is in .github/pins.env.
 on:

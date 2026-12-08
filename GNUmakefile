@@ -21,20 +21,56 @@ ifeq ($(findstring gcc,$(CC)),gcc)
 $(error OASKit requires clang + libobjc2. GCC's libobjc is the old fragile runtime.)
 endif
 
-OAS_INCLUDE_DIRS = -ISource/OASKit/include -ISource/OASKit/include/OASKit -IThirdParty/libyaml/include
+OAS_INCLUDE_DIRS = -ISource/OASRuntime/include -ISource/OASKit/include -ISource/OASKit/include/OASKit -IThirdParty/libyaml/include
 OAS_OBJCFLAGS = -fobjc-arc -fblocks -fobjc-runtime=gnustep-2.0 \
 	-fconstant-string-class=NSConstantString -fobjc-exceptions -Wall -Wno-unused-parameter
 
-LIBRARY_NAME = OASKit
+# OASRuntime: what generated clients link; OASKit: the description, on it.
+LIBRARY_NAME = OASRuntime OASKit
 
-# Windows: a DLL exports what it marks; the library's constants are marked
-# by OASKIT_EXPORT (OASDefines.h).
+# Windows: a DLL exports what it marks; each library's constants are marked
+# by OASRUNTIME_EXPORT (OASRuntimeDefines.h) and OASKIT_EXPORT (OASDefines.h).
 ifneq ($(filter mingw% windows%,$(GNUSTEP_TARGET_OS)),)
+OASRuntime_CPPFLAGS += "-DOASRUNTIME_EXPORT=__declspec(dllexport) extern"
 OASKit_CPPFLAGS += "-DOASKIT_EXPORT=__declspec(dllexport) extern"
+OASRuntime_LIBRARIES_DEPEND_UPON += -lws2_32
 endif
+
+# OASRuntime's system (Source/OASRuntime/gnustep): GnuTLS and libcurl.
+OASRuntime_NEEDS_GUI = no
+OASRuntime_OBJC_FILES = \
+	Source/OASRuntime/OASAuthScheme.m \
+	Source/OASRuntime/OASClient.m \
+	Source/OASRuntime/OASCredential.m \
+	Source/OASRuntime/OASLoopbackListener.m \
+	Source/OASRuntime/OASOAuth2Credential.m \
+	Source/OASRuntime/OASParameterStyle.m \
+	Source/OASRuntime/OASRequest.m \
+	Source/OASRuntime/OASRuntimeSupport.m \
+	Source/OASRuntime/OASSignedCredentials.m \
+	Source/OASRuntime/OASTransport.m \
+	Source/OASRuntime/gnustep/OASSystem.m
+
+OASRuntime_HEADER_FILES = \
+	OASAuthScheme.h \
+	OASClient.h \
+	OASCredential.h \
+	OASParameterStyle.h \
+	OASRequest.h \
+	OASRuntime.h \
+	OASRuntimeDefines.h \
+	OASSecretStore.h \
+	OASTransport.h
+
+OASRuntime_HEADER_FILES_DIR = Source/OASRuntime/include/OASRuntime
+OASRuntime_HEADER_FILES_INSTALL_DIR = OASRuntime
+OASRuntime_INCLUDE_DIRS = -ISource/OASRuntime/include -ISource/OASRuntime/include/OASRuntime -ISource/OASRuntime
+OASRuntime_OBJCFLAGS += $(OAS_OBJCFLAGS)
+OASRuntime_LIBRARIES_DEPEND_UPON += -lgnutls -lcurl -ldispatch $(FND_LIBS) $(OBJC_LIBS)
 
 OASKit_NEEDS_GUI = no
 OASKit_OBJC_FILES = \
+	Source/OASKit/OASCalling.m \
 	Source/OASKit/OASDocument.m \
 	Source/OASKit/OASEditor.m \
 	Source/OASKit/OASJSONParser.m \
@@ -61,6 +97,7 @@ OASKit_C_FILES = \
 	ThirdParty/libyaml/src/writer.c
 
 OASKit_HEADER_FILES = \
+	OASCalling.h \
 	OASDefines.h \
 	OASDocument.h \
 	OASEditor.h \
@@ -76,6 +113,8 @@ OASKit_HEADER_FILES_DIR = Source/OASKit/include/OASKit
 OASKit_HEADER_FILES_INSTALL_DIR = OASKit
 OASKit_INCLUDE_DIRS = $(OAS_INCLUDE_DIRS)
 OASKit_OBJCFLAGS += $(OAS_OBJCFLAGS)
+OASKit_LIB_DIRS = -L./$(GNUSTEP_OBJ_DIR)
+OASKit_LIBRARIES_DEPEND_UPON += -lOASRuntime $(FND_LIBS) $(OBJC_LIBS)
 OASKit_CFLAGS += -fvisibility=hidden -DYAML_DECLARE_STATIC -DYAML_VERSION_MAJOR=0 -DYAML_VERSION_MINOR=2 \
 	-DYAML_VERSION_PATCH=5 '-DYAML_VERSION_STRING="0.2.5"' -Wno-unused-value
 

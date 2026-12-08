@@ -25,6 +25,9 @@ def make_list(path, var):
 
 
 SOURCES = make_list("GNUmakefile", "OASKit_OBJC_FILES")       # Source/OASKit/X.m
+# OASRuntime's, its system the Apple one (Source/OASRuntime/apple).
+RT_SOURCES = [p.replace("/gnustep/", "/apple/") for p in make_list("GNUmakefile", "OASRuntime_OBJC_FILES")]
+RT_HEADERS = make_list("GNUmakefile", "OASRuntime_HEADER_FILES")
 C_SOURCES = make_list("GNUmakefile", "OASKit_C_FILES")        # ThirdParty/libyaml/src/X.c
 HEADERS = make_list("GNUmakefile", "OASKit_HEADER_FILES")     # X.h
 TESTS = make_list("Tests/GNUmakefile", "OASKitTests_OBJC_FILES")  # X.m
@@ -123,11 +126,23 @@ c_refs = [fileref(p, os.path.basename(p), ftype(p)) for p in C_SOURCES]
 header_refs = [fileref("Source/OASKit/include/OASKit/" + h, h, ftype(h)) for h in HEADERS]
 private_headers = sorted(os.path.basename(p) for p in os.listdir(os.path.join(ROOT, "Source/OASKit")) if p.endswith(".h"))
 private_refs = [fileref("Source/OASKit/" + h, h, ftype(h)) for h in private_headers]
+rt_src_refs = [fileref(p, os.path.relpath(p, "Source/OASRuntime"), ftype(p)) for p in RT_SOURCES]
+rt_header_refs = [fileref("Source/OASRuntime/include/OASRuntime/" + h, h, ftype(h)) for h in RT_HEADERS]
+rt_private_headers = sorted(p for p in os.listdir(os.path.join(ROOT, "Source/OASRuntime")) if p.endswith(".h"))
+rt_private_refs = [fileref("Source/OASRuntime/" + h, h, ftype(h)) for h in rt_private_headers]
+security = add(oid("ref", "Security.framework"), "Security.framework", [
+    ("isa", "PBXFileReference"),
+    ("lastKnownFileType", "wrapper.framework"),
+    ("name", "Security.framework"),
+    ("path", "System/Library/Frameworks/Security.framework"),
+    ("sourceTree", "SDKROOT"),
+])
 test_refs = [fileref("Tests/" + t, t, ftype(t)) for t in TESTS]
-test_support = fileref("Tests/OASTestSupport.h", "OASTestSupport.h", ftype("x.h"))
+test_support = [fileref("Tests/" + h, h, ftype(h)) for h in sorted(p for p in os.listdir(os.path.join(ROOT, "Tests")) if p.endswith(".h"))]
 fixtures = folderref("Tests/Fixtures", "Fixtures")
 
 p_fw = product("OASKit", ".framework", "wrapper.framework")
+p_rt = product("OASRuntime", ".framework", "wrapper.framework")
 p_tests = product("OASKitTests", ".xctest", "wrapper.cfbundle")
 
 # ---------------------------------------------------------------- phases
@@ -136,22 +151,32 @@ fw_headers = phase("PBXHeadersBuildPhase", "OASKit", "Headers",
 fw_sources = phase("PBXSourcesBuildPhase", "OASKit", "Sources",
                    [buildfile("OASKit", r, objects[r][0]) for r in src_refs]
                    + [buildfile("OASKit", r, objects[r][0], '{COMPILER_FLAGS = "%s"; }' % YAML_FLAGS) for r in c_refs])
-fw_frameworks = phase("PBXFrameworksBuildPhase", "OASKit", "Frameworks", [])
+fw_frameworks = phase("PBXFrameworksBuildPhase", "OASKit", "Frameworks",
+                      [buildfile("OASKit", p_rt, "OASRuntime.framework")])
+rt_headers = phase("PBXHeadersBuildPhase", "OASRuntime", "Headers",
+                   [buildfile("OASRuntime", r, objects[r][0], "{ATTRIBUTES = (Public, ); }") for r in rt_header_refs])
+rt_sources = phase("PBXSourcesBuildPhase", "OASRuntime", "Sources",
+                   [buildfile("OASRuntime", r, objects[r][0]) for r in rt_src_refs])
+rt_frameworks = phase("PBXFrameworksBuildPhase", "OASRuntime", "Frameworks",
+                      [buildfile("OASRuntime", security, "Security.framework")])
 
 t_sources = phase("PBXSourcesBuildPhase", "OASKitTests", "Sources",
                   [buildfile("OASKitTests", r, objects[r][0]) for r in test_refs])
 t_frameworks = phase("PBXFrameworksBuildPhase", "OASKitTests", "Frameworks",
-                     [buildfile("OASKitTests", p_fw, "OASKit.framework")])
+                     [buildfile("OASKitTests", p_fw, "OASKit.framework"),
+                      buildfile("OASKitTests", p_rt, "OASRuntime.framework")])
 t_resources = phase("PBXResourcesBuildPhase", "OASKitTests", "Resources",
                     [buildfile("OASKitTests", fixtures, "Fixtures")])
 
 # ---------------------------------------------------------------- groups
-g_products = group("products", "Products", [p_fw, p_tests])
+g_products = group("products", "Products", [p_fw, p_rt, p_tests])
 g_main = group("main", None, [
+    group("runtime", "OASRuntime", [group("rtpublic", "Public", rt_header_refs)] + rt_private_refs + rt_src_refs),
     group("source", "OASKit", [group("public", "Public", header_refs)] + private_refs + src_refs),
     group("libyaml", "libyaml", c_refs),
-    group("tests", "Tests", [test_support] + test_refs + [fixtures]),
+    group("tests", "Tests", test_support + test_refs + [fixtures]),
     group("configs", "Configs", [cfg_refs[c] for c in CONFIGS]),
+    group("frameworks", "Frameworks", [security]),
     g_products,
 ])
 
@@ -184,8 +209,8 @@ FRAMEWORK = {
     "DYLIB_CURRENT_VERSION": "1",
     "DYLIB_INSTALL_NAME_BASE": '"@rpath"',
     "GCC_PREPROCESSOR_DEFINITIONS": YAML_DEFINITIONS,
-    "HEADER_SEARCH_PATHS": '("$(SRCROOT)/Source/OASKit/include", "$(SRCROOT)/Source/OASKit/include/OASKit", '
-                           '"$(SRCROOT)/ThirdParty/libyaml/include")',
+    "HEADER_SEARCH_PATHS": '("$(SRCROOT)/Source/OASRuntime/include", "$(SRCROOT)/Source/OASKit/include", '
+                           '"$(SRCROOT)/Source/OASKit/include/OASKit", "$(SRCROOT)/ThirdParty/libyaml/include")',
     "INSTALL_PATH": '"$(LOCAL_LIBRARY_DIR)/Frameworks"',
     "IPHONEOS_DEPLOYMENT_TARGET": "15.0",
     "LD_RUNPATH_SEARCH_PATHS": '("$(inherited)", "@executable_path/../Frameworks", "@loader_path/Frameworks")',
@@ -196,6 +221,11 @@ FRAMEWORK = {
     "SUPPORTS_MACCATALYST": "NO",
     "TARGETED_DEVICE_FAMILY": '"1,2"',
 }
+RUNTIME = dict(FRAMEWORK)
+del RUNTIME["GCC_PREPROCESSOR_DEFINITIONS"]
+RUNTIME["HEADER_SEARCH_PATHS"] = ('("$(SRCROOT)/Source/OASRuntime/include", "$(SRCROOT)/Source/OASRuntime/include/OASRuntime", '
+                                  '"$(SRCROOT)/Source/OASRuntime")')
+RUNTIME["PRODUCT_BUNDLE_IDENTIFIER"] = "io.github.ashalkhakov.OASRuntime"
 TESTS_SETTINGS = {
     "HEADER_SEARCH_PATHS": '("$(SRCROOT)/Tests")',
     "LD_RUNPATH_SEARCH_PATHS": '("$(inherited)", "@executable_path/../Frameworks", "@loader_path/../Frameworks")',
@@ -203,6 +233,7 @@ TESTS_SETTINGS = {
 }
 cl_project = configs("PBXProject \"OASKit\"", {}, {}, base=False)
 cl_fw = configs("PBXNativeTarget \"OASKit\"", FRAMEWORK, FRAMEWORK)
+cl_rt = configs("PBXNativeTarget \"OASRuntime\"", RUNTIME, RUNTIME)
 cl_tests = configs("PBXNativeTarget \"OASKitTests\"", TESTS_SETTINGS, TESTS_SETTINGS)
 
 
@@ -235,7 +266,9 @@ def target(name, cfglist, phases, deps, prod, ptype):
     ])
 
 
-t_fw = target("OASKit", cl_fw, [fw_headers, fw_sources, fw_frameworks], [], p_fw,
+t_rt = target("OASRuntime", cl_rt, [rt_headers, rt_sources, rt_frameworks], [], p_rt,
+              "com.apple.product-type.framework")
+t_fw = target("OASKit", cl_fw, [fw_headers, fw_sources, fw_frameworks], [dependency("OASKit", t_rt, "OASRuntime")], p_fw,
               "com.apple.product-type.framework")
 t_tests = target("OASKitTests", cl_tests, [t_sources, t_frameworks, t_resources],
                  [dependency("OASKitTests", t_fw, "OASKit")], p_tests,
@@ -253,7 +286,7 @@ add(project_id, "Project object", [
     ("productRefGroup", "%s /* Products */" % g_products),
     ("projectDirPath", '""'),
     ("projectRoot", '""'),
-    ("targets", names([t_fw, t_tests])),
+    ("targets", names([t_rt, t_fw, t_tests])),
 ])
 
 
@@ -329,7 +362,8 @@ def scheme(name, build, test=None):
         f.write(xml)
 
 
+rt_ref = ref(t_rt, "OASRuntime", "OASRuntime.framework")
 fw_ref = ref(t_fw, "OASKit", "OASKit.framework")
 tests_ref = ref(t_tests, "OASKitTests", "OASKitTests.xctest")
-scheme("OASKit", [fw_ref], test=tests_ref)
+scheme("OASKit", [rt_ref, fw_ref], test=tests_ref)
 print("wrote", proj)

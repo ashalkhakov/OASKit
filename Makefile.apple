@@ -1,10 +1,11 @@
 # OASKit on Apple's platforms, the familiar way (gnustep-release-actions'
 # macos.yml runs the same). The Xcode project is .tools/genxcodeproj.py's.
 #
-#   make -f Makefile.apple                        OASKit.xcframework: macOS, iOS,
+#   make -f Makefile.apple                        OASRuntime.xcframework and
+#                                                 OASKit.xcframework: macOS, iOS,
 #                                                 the iOS Simulator
 #   make -f Makefile.apple check                  the tests (OASKitTests)
-#   make -f Makefile.apple install DESTDIR=<dir>  OASKit.xcframework
+#   make -f Makefile.apple install DESTDIR=<dir>  both xcframeworks
 #
 # GNUstep: GNUmakefile.
 
@@ -15,6 +16,7 @@ PRODUCTS = $(DERIVED)/Build/Products
 RESULTS ?= $(or $(RUNNER_TEMP),$(BUILD))
 XCODEBUILD = xcodebuild -project OASKit.xcodeproj -derivedDataPath $(DERIVED)
 RELEASE_DIRS = Release Release-iphoneos Release-iphonesimulator
+FRAMEWORKS = OASRuntime OASKit
 
 .PHONY: all check install clean
 
@@ -22,9 +24,11 @@ all:
 	@for platform in macOS iOS "iOS Simulator"; do \
 	  $(XCODEBUILD) -scheme OASKit -configuration Release -destination "generic/platform=$$platform" build || exit 1; \
 	done
-	rm -rf $(BUILD)/OASKit.xcframework
-	xcodebuild -create-xcframework $(foreach d,$(RELEASE_DIRS),-framework $(PRODUCTS)/$(d)/OASKit.framework) \
-	  -output $(BUILD)/OASKit.xcframework
+	@for fw in $(FRAMEWORKS); do \
+	  rm -rf $(BUILD)/$$fw.xcframework; \
+	  xcodebuild -create-xcframework $(foreach d,$(RELEASE_DIRS),-framework $(PRODUCTS)/$(d)/$$fw.framework) \
+	    -output $(BUILD)/$$fw.xcframework || exit 1; \
+	done
 
 check:
 	rm -rf $(RESULTS)/OASKitTests.xcresult
@@ -33,8 +37,10 @@ check:
 
 install: all
 	mkdir -p $(DESTDIR)
-	rm -rf $(DESTDIR)/OASKit.xcframework
-	cp -R $(BUILD)/OASKit.xcframework $(DESTDIR)/
+	@for fw in $(FRAMEWORKS); do \
+	  rm -rf $(DESTDIR)/$$fw.xcframework; \
+	  cp -R $(BUILD)/$$fw.xcframework $(DESTDIR)/ || exit 1; \
+	done
 
 clean:
 	rm -rf $(BUILD)

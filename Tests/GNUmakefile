@@ -15,16 +15,19 @@ OBJC = clang
 BUNDLE_NAME = OASKitTests
 OASKitTests_NEEDS_GUI = no
 OASKitTests_OBJC_FILES = \
+	OASCallingTests.m \
 	OASEditorTests.m \
+	OASFakeService.m \
 	OASReadingTests.m \
+	OASRuntimeTests.m \
 	OASTestSupport.m \
 	OASValidatorTests.m \
 	OASWritingTests.m
 
 OASKitTests_RESOURCE_FILES = Fixtures
-OASKitTests_INCLUDE_DIRS = -I../Source/OASKit/include -I../Source/OASKit/include/OASKit -I.
+OASKitTests_INCLUDE_DIRS = -I../Source/OASRuntime/include -I../Source/OASKit/include -I../Source/OASKit/include/OASKit -I.
 OASKitTests_LIB_DIRS = -L../obj
-OASKitTests_OBJC_LIBS += -lOASKit -lXCTest
+OASKitTests_OBJC_LIBS += -lOASKit -lOASRuntime -lXCTest
 
 ifneq ($(filter mingw% windows%,$(GNUSTEP_TARGET_OS)),)
 OASKitTests_OBJC_LIBS += -ldispatch
