@@ -8,3 +8,4 @@
 #import <OASKit/OASEditor.h>
 #import <OASKit/OASValidator.h>
 #import <OASKit/OASCalling.h>
+#import <OASKit/OASGenerator.h>

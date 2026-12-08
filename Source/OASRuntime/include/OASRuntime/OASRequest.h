@@ -12,6 +12,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy, nullable) NSString *fileName;
 @property (nonatomic, readonly, copy, nullable) NSString *contentType;
 @property (nonatomic, copy) NSDictionary<NSString *, NSString *> *headers;
+/* A form's fields as parts, by name: data as a file (application/octet-
+ * stream), strings and numbers as text, other JSON values as JSON. Nil,
+ * and why, for a value none of those. */
++ (nullable NSArray<OASBodyPart *> *)partsWithFields:(NSDictionary<NSString *, id> *)fields error:(NSError **)error;
 @end
 
 /* A call of one operation: its method, its path with the parameters in

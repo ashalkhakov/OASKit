@@ -18,6 +18,7 @@ OASKitTests_OBJC_FILES = \
 	OASCallingTests.m \
 	OASEditorTests.m \
 	OASFakeService.m \
+	OASGeneratorTests.m \
 	OASReadingTests.m \
 	OASRuntimeTests.m \
 	OASTestSupport.m \
@@ -35,6 +36,14 @@ endif
 
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -fblocks -fobjc-runtime=gnustep-2.0 \
 	-fconstant-string-class=NSConstantString -fobjc-exceptions -Wall -Wno-unused-parameter
+
+# Clients/Store.yaml's client (Store.h, Store.m), made by oas-gen as built
+# in ../Tools.
+OASKitTests_OPENAPI_FILES = Clients/Store.yaml
+OASKitTests_OPENAPI_PREFIX = ST
+OAS_GEN = LD_LIBRARY_PATH="$(CURDIR)/../obj$${LD_LIBRARY_PATH:+:$$LD_LIBRARY_PATH}" PATH="$(CURDIR)/../obj:$$PATH" \
+	../Tools/$(GNUSTEP_OBJ_DIR)/oas-gen
+include ../Tools/oaskit.make
 
 XCTEST ?= xctest
 

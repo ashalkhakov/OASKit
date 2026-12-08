@@ -147,7 +147,7 @@ static id OASContentValue(OASParameter *parameter, id value)
     }
   if ([bare isEqualToString:@"multipart/form-data"])
     {
-      NSMutableArray *parts = [NSMutableArray array];
+      NSArray *parts;
 
       if (![body isKindOfClass:[NSDictionary class]])
         {
@@ -155,24 +155,9 @@ static id OASContentValue(OASParameter *parameter, id value)
             *error = OASCallingError(@"a multipart body is a dictionary of its parts");
           return NO;
         }
-      for (NSString *name in [[body allKeys] sortedArrayUsingSelector:@selector(compare:)])
-        {
-          id value = [body objectForKey:name];
-
-          if ([value isKindOfClass:[NSData class]])
-            [parts addObject:[OASBodyPart partNamed:name data:value fileName:name contentType:@"application/octet-stream"]];
-          else if ([value isKindOfClass:[NSString class]] || [value isKindOfClass:[NSNumber class]])
-            [parts addObject:[OASBodyPart partNamed:name text:OASParameterScalarText(value)]];
-          else if ([NSJSONSerialization isValidJSONObject:value])
-            [parts addObject:[OASBodyPart partNamed:name data:[NSJSONSerialization dataWithJSONObject:value options:0 error:NULL]
-                                           fileName:nil contentType:@"application/json"]];
-          else
-            {
-              if (error != NULL)
-                *error = OASCallingError(@"the part %@ cannot carry %@", name, value);
-              return NO;
-            }
-        }
+      parts = [OASBodyPart partsWithFields:body error:error];
+      if (parts == nil)
+        return NO;
       [request setMultipartBody:parts];
       return YES;
     }

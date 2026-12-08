@@ -1,0 +1,207 @@
+# The tests' client: oas-gen makes Store.h and Store.m from it at build time
+# (prefix ST), and OASGeneratorTests calls it.
+openapi: 3.1.0
+info:
+  title: Store
+  version: 2.0.0
+  description: A pet store, with each kind of value and body.
+servers:
+  - url: https://{region}.store.example.com/v2
+    variables:
+      region:
+        default: eu
+        enum: [eu, us]
+security:
+  - apiKey: []
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      summary: List pets
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer}
+        - name: tags
+          in: query
+          schema:
+            type: array
+            items: {type: string}
+        - name: X-Request-Id
+          in: header
+          schema: {type: string}
+        - name: session
+          in: cookie
+          schema: {type: string}
+        - name: filter
+          in: query
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string}
+      responses:
+        '200':
+          description: The pets
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Pet'}
+    post:
+      operationId: createPet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Pet'}
+      responses:
+        '201':
+          description: Made
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Pet'}
+  /pets/{petId}:
+    parameters:
+      - name: petId
+        in: path
+        required: true
+        schema: {type: integer}
+    get:
+      operationId: getPet
+      security:
+        - bearer: []
+      responses:
+        '200':
+          description: The pet
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Cat'}
+    delete:
+      operationId: deletePet
+      security: []
+      responses:
+        '204':
+          description: Gone
+  /pets/{petId}/photo:
+    parameters:
+      - name: petId
+        in: path
+        required: true
+        schema: {type: integer}
+    post:
+      operationId: uploadPhoto
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: {type: string, format: binary}
+                note: {type: string}
+      responses:
+        '200':
+          description: The photo, as stored
+          content:
+            image/png:
+              schema: {type: string, format: binary}
+  /login:
+    post:
+      operationId: logIn
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [user]
+              properties:
+                user: {type: string}
+                password: {type: string}
+      responses:
+        '200':
+          description: A greeting
+          content:
+            text/plain:
+              schema: {type: string}
+  /inventory:
+    get:
+      operationId: getInventory
+      responses:
+        '200':
+          description: Counts by status
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Inventory'}
+  /tree:
+    get:
+      operationId: getTree
+      responses:
+        '200':
+          description: The family tree
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Tree'}
+components:
+  schemas:
+    Pet:
+      type: object
+      description: A pet in the store.
+      required: [id, name]
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        tag: {type: [string, 'null']}
+        born: {type: string, format: date-time}
+        photo: {type: string, format: byte}
+        tags:
+          type: array
+          items: {type: string}
+        attributes:
+          type: object
+          additionalProperties: {type: string}
+        owner:
+          type: object
+          properties:
+            name: {type: string}
+            since: {type: string, format: date-time}
+        status:
+          type: string
+          enum: [available, sold]
+        description: {type: string}
+    Cat:
+      allOf:
+        - $ref: '#/components/schemas/Pet'
+        - type: object
+          properties:
+            indoor: {type: boolean}
+            lives: {type: integer}
+    Inventory:
+      type: object
+      additionalProperties: {type: integer}
+    Tree:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string}
+        children:
+          type: array
+          items: {$ref: '#/components/schemas/Tree'}
+      additionalProperties: {type: string}
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      name: X-API-Key
+      in: header
+    bearer:
+      type: http
+      scheme: bearer
+    oauth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://store.example.com/token
+          scopes:
+            pets:read: Read pets

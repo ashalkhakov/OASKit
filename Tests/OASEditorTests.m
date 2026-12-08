@@ -6,12 +6,30 @@
 @implementation OASEditorTests
 {
   NSUndoManager *_undo;
+  NSMutableArray<NSNotification *> *_changes;
 }
 
 - (void)setUp
 {
   _undo = [[NSUndoManager alloc] init];
   [_undo setGroupsByEvent:NO];
+  _changes = [NSMutableArray array];
+}
+
+- (void)tearDown
+{
+  [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (void)editorDidChange:(NSNotification *)notification
+{
+  [_changes addObject:notification];
+}
+
+- (void)observe:(OASEditor *)editor
+{
+  [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(editorDidChange:)
+                                               name:OASEditorDidChangeNotification object:editor];
 }
 
 - (void)step:(OASEditor *)editor name:(NSString *)name block:(void (NS_NOESCAPE ^)(void))block
@@ -87,16 +105,11 @@
   OASDocument *document = OASFixtureDocument(self, @"petstore.yaml");
   OASEditor *editor = [[OASEditor alloc] initWithDocument:document undoManager:_undo];
   NSString *summary = [[document operationWithId:@"listPets"] summary];
-  __block NSUInteger changes = 0;
-  id observer = [[NSNotificationCenter defaultCenter] addObserverForName:OASEditorDidChangeNotification
-                                                                  object:editor
-                                                                   queue:nil
-                                                              usingBlock:^(NSNotification *note) { changes++; }];
 
+  [self observe:editor];
   [editor change:@"Same" block:^{ [[document operationWithId:@"listPets"] setValue:summary forField:@"summary"]; }];
-  XCTAssertEqual(changes, 0u);
+  XCTAssertEqual([_changes count], 0u);
   XCTAssertEqualObjects([document text], OASFixtureText(self, @"petstore.yaml"));
-  [[NSNotificationCenter defaultCenter] removeObserver:observer];
 }
 
 - (void)testAChangePostsTheObjectsItTouched
@@ -104,17 +117,11 @@
   OASDocument *document = OASFixtureDocument(self, @"petstore.yaml");
   OASEditor *editor = [[OASEditor alloc] initWithDocument:document undoManager:_undo];
   OASOperation *list = [document operationWithId:@"listPets"];
-  __block NSArray *touched = nil;
-  id observer = [[NSNotificationCenter defaultCenter] addObserverForName:OASEditorDidChangeNotification
-                                                                  object:editor
-                                                                   queue:nil
-                                                              usingBlock:^(NSNotification *note) {
-    touched = [[note userInfo] objectForKey:OASEditorObjectsKey];
-  }];
 
+  [self observe:editor];
   [self step:editor name:@"Summary" block:^{ [list setValue:@"All" forField:@"summary"]; }];
-  XCTAssertEqualObjects(touched, @[ list ]);
-  [[NSNotificationCenter defaultCenter] removeObserver:observer];
+  XCTAssertEqual([_changes count], 1u);
+  XCTAssertEqualObjects([[[_changes lastObject] userInfo] objectForKey:OASEditorObjectsKey], @[ list ]);
 }
 
 @end

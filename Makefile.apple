@@ -3,9 +3,11 @@
 #
 #   make -f Makefile.apple                        OASRuntime.xcframework and
 #                                                 OASKit.xcframework: macOS, iOS,
-#                                                 the iOS Simulator
+#                                                 the iOS Simulator; and oas-gen
 #   make -f Makefile.apple check                  the tests (OASKitTests)
-#   make -f Makefile.apple install DESTDIR=<dir>  both xcframeworks
+#   make -f Makefile.apple install DESTDIR=<dir>  both xcframeworks, and
+#                                                 bin/oas-gen with the macOS
+#                                                 frameworks it loads (Frameworks/)
 #
 # GNUstep: GNUmakefile.
 
@@ -29,6 +31,7 @@ all:
 	  xcodebuild -create-xcframework $(foreach d,$(RELEASE_DIRS),-framework $(PRODUCTS)/$(d)/$$fw.framework) \
 	    -output $(BUILD)/$$fw.xcframework || exit 1; \
 	done
+	$(XCODEBUILD) -scheme oas-gen -configuration Release -destination "generic/platform=macOS" build
 
 check:
 	rm -rf $(RESULTS)/OASKitTests.xcresult
@@ -40,6 +43,12 @@ install: all
 	@for fw in $(FRAMEWORKS); do \
 	  rm -rf $(DESTDIR)/$$fw.xcframework; \
 	  cp -R $(BUILD)/$$fw.xcframework $(DESTDIR)/ || exit 1; \
+	done
+	mkdir -p $(DESTDIR)/bin $(DESTDIR)/Frameworks
+	cp $(PRODUCTS)/Release/oas-gen $(DESTDIR)/bin/
+	@for fw in $(FRAMEWORKS); do \
+	  rm -rf $(DESTDIR)/Frameworks/$$fw.framework; \
+	  cp -R $(PRODUCTS)/Release/$$fw.framework $(DESTDIR)/Frameworks/ || exit 1; \
 	done
 
 clean:

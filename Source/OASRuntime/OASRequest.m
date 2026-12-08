@@ -20,6 +20,31 @@
   return part;
 }
 
++ (NSArray *)partsWithFields:(NSDictionary *)fields error:(NSError **)error
+{
+  NSMutableArray *parts = [NSMutableArray array];
+
+  for (NSString *name in [[fields allKeys] sortedArrayUsingSelector:@selector(compare:)])
+    {
+      id value = [fields objectForKey:name];
+
+      if ([value isKindOfClass:[NSData class]])
+        [parts addObject:[self partNamed:name data:value fileName:name contentType:@"application/octet-stream"]];
+      else if ([value isKindOfClass:[NSString class]] || [value isKindOfClass:[NSNumber class]])
+        [parts addObject:[self partNamed:name text:OASParameterScalarText(value)]];
+      else if ([NSJSONSerialization isValidJSONObject:value])
+        [parts addObject:[self partNamed:name data:[NSJSONSerialization dataWithJSONObject:value options:0 error:NULL]
+                                fileName:nil contentType:@"application/json"]];
+      else
+        {
+          if (error != NULL)
+            *error = OASRuntimeErrorMake(OASRuntimeErrorBadValue, @"the part %@ cannot carry %@", name, value);
+          return nil;
+        }
+    }
+  return parts;
+}
+
 @end
 
 @implementation OASRequest

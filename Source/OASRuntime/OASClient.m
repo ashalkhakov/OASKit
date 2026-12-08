@@ -262,6 +262,38 @@ static NSTimeInterval OASRetryAfter(OASHTTPResponse *response)
     }
 }
 
+- (id)send:(OASRequest *)request decode:(id (^)(OASHTTPResponse *, NSError **))decode
+  response:(OASHTTPResponse **)response error:(NSError **)error
+{
+  OASHTTPResponse *answer = [self send:request error:error];
+  NSError *failure;
+
+  if (response != NULL)
+    *response = answer;
+  if (answer == nil)
+    return nil;
+  failure = [answer statusError];
+  if (failure != nil)
+    {
+      if (error != NULL)
+        *error = failure;
+      return nil;
+    }
+  return decode ? decode(answer, error) : answer;
+}
+
+- (void)send:(OASRequest *)request decode:(id (^)(OASHTTPResponse *, NSError **))decode
+        done:(void (^)(id, OASHTTPResponse *, NSError *))done
+{
+  dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+    NSError *error = nil;
+    OASHTTPResponse *response = nil;
+    id result = [self send:request decode:decode response:&response error:&error];
+
+    done(result, response, result ? nil : error);
+  });
+}
+
 - (void)send:(OASRequest *)request done:(void (^)(OASHTTPResponse *, NSError *))done
 {
   dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{

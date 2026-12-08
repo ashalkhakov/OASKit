@@ -49,6 +49,17 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)send:(OASRequest *)request done:(void (^)(OASHTTPResponse *_Nullable response, NSError *_Nullable error))done;
 /* The same, waited for: never on a thread the transport needs. */
 - (nullable OASHTTPResponse *)send:(OASRequest *)request error:(NSError **)error;
+
+/* A generated client's call: the answer, when it is a success, read by
+ * decode (nil: the response itself); an error status is an error
+ * (-[OASHTTPResponse statusError]). */
+- (nullable id)send:(OASRequest *)request
+             decode:(nullable id _Nullable (^)(OASHTTPResponse *response, NSError **error))decode
+           response:(OASHTTPResponse *_Nullable *_Nullable)response
+              error:(NSError **)error;
+- (void)send:(OASRequest *)request
+      decode:(nullable id _Nullable (^)(OASHTTPResponse *response, NSError **error))decode
+        done:(void (^)(id _Nullable result, OASHTTPResponse *_Nullable response, NSError *_Nullable error))done;
 @end
 
 NS_ASSUME_NONNULL_END

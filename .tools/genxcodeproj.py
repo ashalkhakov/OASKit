@@ -31,6 +31,9 @@ RT_HEADERS = make_list("GNUmakefile", "OASRuntime_HEADER_FILES")
 C_SOURCES = make_list("GNUmakefile", "OASKit_C_FILES")        # ThirdParty/libyaml/src/X.c
 HEADERS = make_list("GNUmakefile", "OASKit_HEADER_FILES")     # X.h
 TESTS = make_list("Tests/GNUmakefile", "OASKitTests_OBJC_FILES")  # X.m
+CLIENTS = make_list("Tests/GNUmakefile", "OASKitTests_OPENAPI_FILES")  # Clients/X.yaml
+CLIENT_PREFIX = make_list("Tests/GNUmakefile", "OASKitTests_OPENAPI_PREFIX")[0]
+TOOL_SOURCES = make_list("Tools/GNUmakefile", "oas-gen_OBJC_FILES")  # X.m
 # libyaml's flags, as the GNUmakefile gives them: its definitions for the
 # target, the rest for its files.
 YAML_FLAGS = '-fvisibility=hidden -Wno-unused-value -Wno-shorten-64-to-32 -Wno-comma -Wno-strict-prototypes -Wno-conditional-uninitialized'
@@ -50,12 +53,13 @@ def add(ident, comment, fields):
 def q(s):
     if re.match(r"^[A-Za-z0-9_./$]+$", s):
         return s
-    return '"%s"' % s.replace("\\", "\\\\").replace('"', '\\"')
+    return '"%s"' % s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
 
 
 def ftype(name):
     return {".m": "sourcecode.c.objc", ".c": "sourcecode.c.c", ".h": "sourcecode.c.h",
-            ".xcconfig": "text.xcconfig", ".py": "text.script.python"}.get(os.path.splitext(name)[1], "text")
+            ".xcconfig": "text.xcconfig", ".py": "text.script.python", ".yaml": "text.yaml",
+            ".make": "sourcecode.make"}.get(os.path.splitext(name)[1], "text")
 
 
 def fileref(path, name, kind):
@@ -140,10 +144,20 @@ security = add(oid("ref", "Security.framework"), "Security.framework", [
 test_refs = [fileref("Tests/" + t, t, ftype(t)) for t in TESTS]
 test_support = [fileref("Tests/" + h, h, ftype(h)) for h in sorted(p for p in os.listdir(os.path.join(ROOT, "Tests")) if p.endswith(".h"))]
 fixtures = folderref("Tests/Fixtures", "Fixtures")
+client_refs = [fileref("Tests/" + c, os.path.basename(c), ftype(c)) for c in CLIENTS]
+CLIENT_NAMES = [os.path.basename(c).split(".")[0] for c in CLIENTS]
+generated_refs = [add(oid("ref", "generated", n), n + ".m", [
+    ("isa", "PBXFileReference"),
+    ("lastKnownFileType", "sourcecode.c.objc"),
+    ("path", q(n + ".m")),
+    ("sourceTree", "DERIVED_FILE_DIR"),
+]) for n in CLIENT_NAMES]
+tool_refs = [fileref("Tools/" + t, t, ftype(t)) for t in TOOL_SOURCES] + [fileref("Tools/oaskit.make", "oaskit.make", "sourcecode.make")]
 
 p_fw = product("OASKit", ".framework", "wrapper.framework")
 p_rt = product("OASRuntime", ".framework", "wrapper.framework")
 p_tests = product("OASKitTests", ".xctest", "wrapper.cfbundle")
+p_gen = product("oas-gen", "", "compiled.mach-o.executable")
 
 # ---------------------------------------------------------------- phases
 fw_headers = phase("PBXHeadersBuildPhase", "OASKit", "Headers",
@@ -161,20 +175,45 @@ rt_frameworks = phase("PBXFrameworksBuildPhase", "OASRuntime", "Frameworks",
                       [buildfile("OASRuntime", security, "Security.framework")])
 
 t_sources = phase("PBXSourcesBuildPhase", "OASKitTests", "Sources",
-                  [buildfile("OASKitTests", r, objects[r][0]) for r in test_refs])
+                  [buildfile("OASKitTests", r, objects[r][0]) for r in generated_refs + test_refs])
 t_frameworks = phase("PBXFrameworksBuildPhase", "OASKitTests", "Frameworks",
                      [buildfile("OASKitTests", p_fw, "OASKit.framework"),
                       buildfile("OASKitTests", p_rt, "OASRuntime.framework")])
 t_resources = phase("PBXResourcesBuildPhase", "OASKitTests", "Resources",
                     [buildfile("OASKitTests", fixtures, "Fixtures")])
+gen_sources = phase("PBXSourcesBuildPhase", "oas-gen", "Sources",
+                    [buildfile("oas-gen", r, objects[r][0]) for r in tool_refs if objects[r][0].endswith(".m")])
+gen_frameworks = phase("PBXFrameworksBuildPhase", "oas-gen", "Frameworks",
+                       [buildfile("oas-gen", p_fw, "OASKit.framework"),
+                        buildfile("oas-gen", p_rt, "OASRuntime.framework")])
+
+# The tests' descriptions made their clients by oas-gen before the sources
+# compile, as oaskit.make does on GNUstep: a script phase, which Xcode runs
+# before the Sources phase (a build rule's headers may come too late for
+# the sources that import them).
+client_phase = add(oid("phase", "OASKitTests", "openapi"), "OpenAPI clients", [
+    ("isa", "PBXShellScriptBuildPhase"),
+    ("buildActionMask", "2147483647"),
+    ("files", []),
+    ("inputFileListPaths", []),
+    ("inputPaths", ['"$(BUILT_PRODUCTS_DIR)/oas-gen"'] + ['"$(SRCROOT)/Tests/%s"' % c for c in CLIENTS]),
+    ("name", '"OpenAPI clients"'),
+    ("outputFileListPaths", []),
+    ("outputPaths", ['"$(DERIVED_FILE_DIR)/%s.%s"' % (n, e) for n in CLIENT_NAMES for e in ("h", "m")]),
+    ("runOnlyForDeploymentPostprocessing", "0"),
+    ("shellPath", "/bin/sh"),
+    ("shellScript", q("".join('"$BUILT_PRODUCTS_DIR/oas-gen" -prefix "$OPENAPI_PREFIX" -o "$DERIVED_FILE_DIR" '
+                              '"$SRCROOT/Tests/%s" || exit 1\n' % c for c in CLIENTS))),
+])
 
 # ---------------------------------------------------------------- groups
-g_products = group("products", "Products", [p_fw, p_rt, p_tests])
+g_products = group("products", "Products", [p_fw, p_rt, p_tests, p_gen])
 g_main = group("main", None, [
     group("runtime", "OASRuntime", [group("rtpublic", "Public", rt_header_refs)] + rt_private_refs + rt_src_refs),
     group("source", "OASKit", [group("public", "Public", header_refs)] + private_refs + src_refs),
     group("libyaml", "libyaml", c_refs),
-    group("tests", "Tests", test_support + test_refs + [fixtures]),
+    group("tools", "Tools", tool_refs),
+    group("tests", "Tests", test_support + test_refs + [group("clients", "Clients", client_refs + generated_refs), fixtures]),
     group("configs", "Configs", [cfg_refs[c] for c in CONFIGS]),
     group("frameworks", "Frameworks", [security]),
     g_products,
@@ -227,14 +266,21 @@ RUNTIME["HEADER_SEARCH_PATHS"] = ('("$(SRCROOT)/Source/OASRuntime/include", "$(S
                                   '"$(SRCROOT)/Source/OASRuntime")')
 RUNTIME["PRODUCT_BUNDLE_IDENTIFIER"] = "io.github.ashalkhakov.OASRuntime"
 TESTS_SETTINGS = {
+    "ENABLE_USER_SCRIPT_SANDBOXING": "NO",
     "HEADER_SEARCH_PATHS": '("$(SRCROOT)/Tests")',
     "LD_RUNPATH_SEARCH_PATHS": '("$(inherited)", "@executable_path/../Frameworks", "@loader_path/../Frameworks")',
+    "OPENAPI_PREFIX": CLIENT_PREFIX,
     "PRODUCT_BUNDLE_IDENTIFIER": "io.github.ashalkhakov.OASKitTests",
+}
+TOOL_SETTINGS = {
+    "LD_RUNPATH_SEARCH_PATHS": '("$(inherited)", "@executable_path", "@executable_path/../Frameworks")',
+    "PRODUCT_NAME": "oas-gen",
 }
 cl_project = configs("PBXProject \"OASKit\"", {}, {}, base=False)
 cl_fw = configs("PBXNativeTarget \"OASKit\"", FRAMEWORK, FRAMEWORK)
 cl_rt = configs("PBXNativeTarget \"OASRuntime\"", RUNTIME, RUNTIME)
 cl_tests = configs("PBXNativeTarget \"OASKitTests\"", TESTS_SETTINGS, TESTS_SETTINGS)
+cl_gen = configs("PBXNativeTarget \"oas-gen\"", TOOL_SETTINGS, TOOL_SETTINGS)
 
 
 def dependency(target, on_id, on_name):
@@ -252,12 +298,12 @@ def dependency(target, on_id, on_name):
     ])
 
 
-def target(name, cfglist, phases, deps, prod, ptype):
+def target(name, cfglist, phases, deps, prod, ptype, rules=()):
     return add(oid("target", name), name, [
         ("isa", "PBXNativeTarget"),
         ("buildConfigurationList", '%s /* Build configuration list for PBXNativeTarget "%s" */' % (cfglist, name)),
         ("buildPhases", names(phases)),
-        ("buildRules", []),
+        ("buildRules", names(rules)),
         ("dependencies", names(deps)),
         ("name", q(name)),
         ("productName", q(name)),
@@ -270,8 +316,10 @@ t_rt = target("OASRuntime", cl_rt, [rt_headers, rt_sources, rt_frameworks], [], 
               "com.apple.product-type.framework")
 t_fw = target("OASKit", cl_fw, [fw_headers, fw_sources, fw_frameworks], [dependency("OASKit", t_rt, "OASRuntime")], p_fw,
               "com.apple.product-type.framework")
-t_tests = target("OASKitTests", cl_tests, [t_sources, t_frameworks, t_resources],
-                 [dependency("OASKitTests", t_fw, "OASKit")], p_tests,
+t_gen = target("oas-gen", cl_gen, [gen_sources, gen_frameworks], [dependency("oas-gen", t_fw, "OASKit")], p_gen,
+               "com.apple.product-type.tool")
+t_tests = target("OASKitTests", cl_tests, [client_phase, t_sources, t_frameworks, t_resources],
+                 [dependency("OASKitTests", t_fw, "OASKit"), dependency("OASKitTests", t_gen, "oas-gen")], p_tests,
                  "com.apple.product-type.bundle.unit-test")
 
 add(project_id, "Project object", [
@@ -286,7 +334,7 @@ add(project_id, "Project object", [
     ("productRefGroup", "%s /* Products */" % g_products),
     ("projectDirPath", '""'),
     ("projectRoot", '""'),
-    ("targets", names([t_rt, t_fw, t_tests])),
+    ("targets", names([t_rt, t_fw, t_gen, t_tests])),
 ])
 
 
@@ -365,5 +413,7 @@ def scheme(name, build, test=None):
 rt_ref = ref(t_rt, "OASRuntime", "OASRuntime.framework")
 fw_ref = ref(t_fw, "OASKit", "OASKit.framework")
 tests_ref = ref(t_tests, "OASKitTests", "OASKitTests.xctest")
+gen_ref = ref(t_gen, "oas-gen", "oas-gen")
 scheme("OASKit", [rt_ref, fw_ref], test=tests_ref)
+scheme("oas-gen", [gen_ref])
 print("wrote", proj)

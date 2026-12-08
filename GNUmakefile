@@ -42,6 +42,7 @@ OASRuntime_OBJC_FILES = \
 	Source/OASRuntime/OASAuthScheme.m \
 	Source/OASRuntime/OASClient.m \
 	Source/OASRuntime/OASCredential.m \
+	Source/OASRuntime/OASJSONValues.m \
 	Source/OASRuntime/OASLoopbackListener.m \
 	Source/OASRuntime/OASOAuth2Credential.m \
 	Source/OASRuntime/OASParameterStyle.m \
@@ -55,6 +56,7 @@ OASRuntime_HEADER_FILES = \
 	OASAuthScheme.h \
 	OASClient.h \
 	OASCredential.h \
+	OASJSONValues.h \
 	OASParameterStyle.h \
 	OASRequest.h \
 	OASRuntime.h \
@@ -73,6 +75,7 @@ OASKit_OBJC_FILES = \
 	Source/OASKit/OASCalling.m \
 	Source/OASKit/OASDocument.m \
 	Source/OASKit/OASEditor.m \
+	Source/OASKit/OASGenerator.m \
 	Source/OASKit/OASJSONParser.m \
 	Source/OASKit/OASJournal.m \
 	Source/OASKit/OASMap.m \
@@ -101,6 +104,7 @@ OASKit_HEADER_FILES = \
 	OASDefines.h \
 	OASDocument.h \
 	OASEditor.h \
+	OASGenerator.h \
 	OASJournal.h \
 	OASKit.h \
 	OASMap.h \
@@ -122,10 +126,21 @@ OASKit_CFLAGS += -fvisibility=hidden -DYAML_DECLARE_STATIC -DYAML_VERSION_MAJOR=
 include $(GNUSTEP_MAKEFILES)/library.make
 -include GNUmakefile.postamble
 
-# make check: the tests (Tests/), an XCTest bundle, against the library as
-# built here.
+# oas-gen and oaskit.make (Tools/), on the libraries.
+after-all::
+	$(MAKE) -C Tools
+
+after-install::
+	$(MAKE) -C Tools install
+
+after-uninstall::
+	$(MAKE) -C Tools uninstall
+
+# make check: the tests (Tests/), an XCTest bundle, against the libraries
+# and oas-gen as built here.
 check::
 	$(MAKE) -C Tests run-tests
 
 after-clean::
+	$(MAKE) -C Tools clean
 	$(MAKE) -C Tests clean

@@ -62,7 +62,8 @@ links OASRuntime to call a description's operations.
   (CommonCrypto, Security, NSURLSession) and `gnustep/` (GnuTLS, libcurl).
   Nothing outside them asks which system it is on.
 - **Free C functions** only for value arithmetic: parameter style
-  serialization, percent-encoding.
+  serialization, percent-encoding, a JSON value read as a model's
+  (`OASJSONString`, `OASJSONDate`, …) and written back.
 
 ## Cards
 
@@ -184,12 +185,26 @@ Signature V4, JWT.
 
 ### OASGenerator — service provider
 
-- **Knows:** the class prefix and the output folder.
-- **Decides:** the Objective-C name and type of each schema and operation.
-- **Does:** writes a model class per schema and a client class with a
-  method per `operationId`. A description it cannot generate in full is an
-  error: nothing is written, and `oas-gen` exits 1.
-- **Collaborates with:** `OASDocument`.
+- **Knows:** the description, the client's name and the class prefix.
+- **Decides:** the Objective-C name and type of each schema, property,
+  operation and parameter: an object schema (or an `allOf`) is a model
+  class, its first `allOf` model the superclass; a component schema is one
+  class wherever it is referred to, so a schema may hold itself; the media
+  type each operation sends and the answer it reads.
+- **Does:** makes the text of one header and one implementation: a model
+  class per object schema, which reads itself from JSON (saying where a
+  value is wrong), writes itself back, copies and compares; and a client
+  class with the servers, the security schemes, and per operation a method
+  that builds its `OASRequest`, one that sends it and waits, and one that
+  calls back. What it cannot make in full (a `$ref` to another file, a
+  per-part encoding, a style the place cannot carry, two operations of one
+  name, schemas that extend each other in a circle) is a problem, with its
+  line, and then it makes nothing; `oas-gen` prints the problems as a
+  compiler does and exits 1.
+- **Collaborates with:** `OASDocument`, `OASCalling` (an operation's
+  parameters and security, a scheme's `OASAuthScheme`). Its types
+  (`OASGenType`) each know their declaration and how a value of them is
+  read from JSON and written back.
 
 ### OASEditor — coordinator
 
