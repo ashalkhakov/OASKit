@@ -1,0 +1,40 @@
+# OASKit on Apple's platforms, the familiar way (gnustep-release-actions'
+# macos.yml runs the same). The Xcode project is .tools/genxcodeproj.py's.
+#
+#   make -f Makefile.apple                        OASKit.xcframework: macOS, iOS,
+#                                                 the iOS Simulator
+#   make -f Makefile.apple check                  the tests (OASKitTests)
+#   make -f Makefile.apple install DESTDIR=<dir>  OASKit.xcframework
+#
+# GNUstep: GNUmakefile.
+
+BUILD = build
+DERIVED = $(BUILD)/DerivedData
+PRODUCTS = $(DERIVED)/Build/Products
+# Where a failed test's result bundle is kept (CI uploads it from there).
+RESULTS ?= $(or $(RUNNER_TEMP),$(BUILD))
+XCODEBUILD = xcodebuild -project OASKit.xcodeproj -derivedDataPath $(DERIVED)
+RELEASE_DIRS = Release Release-iphoneos Release-iphonesimulator
+
+.PHONY: all check install clean
+
+all:
+	@for platform in macOS iOS "iOS Simulator"; do \
+	  $(XCODEBUILD) -scheme OASKit -configuration Release -destination "generic/platform=$$platform" build || exit 1; \
+	done
+	rm -rf $(BUILD)/OASKit.xcframework
+	xcodebuild -create-xcframework $(foreach d,$(RELEASE_DIRS),-framework $(PRODUCTS)/$(d)/OASKit.framework) \
+	  -output $(BUILD)/OASKit.xcframework
+
+check:
+	rm -rf $(RESULTS)/OASKitTests.xcresult
+	$(XCODEBUILD) -scheme OASKit -configuration Debug -destination 'platform=macOS' \
+	  -resultBundlePath $(RESULTS)/OASKitTests.xcresult test
+
+install: all
+	mkdir -p $(DESTDIR)
+	rm -rf $(DESTDIR)/OASKit.xcframework
+	cp -R $(BUILD)/OASKit.xcframework $(DESTDIR)/
+
+clean:
+	rm -rf $(BUILD)

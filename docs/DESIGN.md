@@ -10,12 +10,12 @@ object.
 
 | Role | Here |
 |---|---|
-| **Information holder** | `OASOperation`, `OASParameter`, `OASSchema`, `OASSecurityScheme`, `OASRequest`, `OASResponse`, `OASService`. |
+| **Information holder** | `OASOperation`, `OASParameter`, `OASSchema`, `OASSecurityScheme`, `OASRequest`, `OASResponse`, `OASService`, `OASNode` (the carrier). |
 | **Structurer** | `OASDocument`: the description's objects and the links between them. |
 | **Service provider** | `OASReader`, `OASWriter`, `OASValidator`, `OASGenerator`, the credentials. |
 | **Coordinator** | `OASClient` (a request's way out and its answer back), `OASEditor` (an editing session). |
 | **Controller** | The extension's view controllers decide nothing: they show `OASEditor`'s model and send its commands. |
-| **Interfacer** | `OASReader`/`OASWriter` (JSON, YAML), `OASClient` (HTTP), `OASCredentialProvider` (where secrets are kept). |
+| **Interfacer** | `OASYAMLParser`, `OASJSONParser`, `OASWriter` (JSON, YAML), `OASClient` (HTTP), `OASCredentialProvider` (where secrets are kept). |
 
 ## Where responsibilities go
 
@@ -24,8 +24,22 @@ object.
   nothing is written to the text and nothing is read again while editing.
   JSON or YAML is written only when asked for: saving, or while a text tab
   shows the document (UDCode's `UDCustomDocument`).
+- **The text's layout** is kept by the carrier: the tree of nodes the parser
+  made, each with its range in the source. A map entry owns its lines and
+  the comment lines just above its key, at the key's column, and the comment
+  after its value. The writer pushes the changed objects into the carrier
+  and copies every unchanged node that is still in its place from the
+  source, so comments, quoting, flow style and indentation stay; only what
+  changed is written afresh. Keys that are not OpenAPI's (`x-…`, unknown
+  ones) stay where they were.
+- **Every change** to an object goes through `-setValue:forField:`: the
+  object tells the journal, then marks itself changed. Each class's fields
+  (its key in the text, its kind, the class of its objects) are a table on
+  the class.
 - **Undo** puts objects' states back: `OASJournal` keeps the states of what
-  a step touched, before and after, and undo and redo restore them.
+  a step touched, before and after, and undo and redo restore them. A state
+  includes the object's carrier node, so text written after an undo is the
+  text that was there before the change.
 - **A fact about one object, or a decision it can make alone,** is a method
   of its class: an operation builds its request from values, a schema
   validates a value, a credential signs a request.
@@ -50,14 +64,38 @@ object.
 - **Does:** makes, finds and removes its objects; resolves `$ref`s.
 - **Collaborates with:** `OASReader`, `OASWriter`, `OASJournal`.
 
-### OASReader, OASWriter — service providers, interfacers
+### OASYAMLParser, OASJSONParser — interfacers
 
-- **Know:** JSON and YAML.
-- **Decide:** what in the text is not OpenAPI 3.0 or 3.1 (a problem with its
-  line and column).
-- **Do:** text into an `OASDocument`, once; an `OASDocument` into text, when
-  asked.
-- **Collaborate with:** `OASDocument`.
+- **Know:** YAML 1.2 (through libyaml's events) and JSON.
+- **Decide:** a plain scalar's type, by YAML 1.2's core schema; the source's
+  indent step.
+- **Do:** text into the carrier, with each node's range, start, comments and
+  style; an alias into a copy of its anchor's node.
+- **Collaborate with:** `OASNode`, `OASSource`.
+
+### OASReader, OASWriter — service providers
+
+- **Know:** each class's fields.
+- **Decide:** what in the carrier is not OpenAPI 3.0 or 3.1 (a problem with
+  its line and column); where a new key goes (the specification's order).
+- **Do:** the carrier into an `OASDocument`'s objects, once; the objects
+  back into the carrier and the carrier into JSON or YAML, when asked.
+- **Collaborate with:** `OASDocument`, `OASNode`.
+
+### OASNode — information holder
+
+- **Knows:** its kind (scalar, map, list), its scalar's text and style, its
+  entries and those it was read with, its range and position in the
+  source, its comments, whether it is flow style.
+- **Decides:** whether it can be copied from the source as it is.
+- **Collaborates with:** `OASSource` (lines and columns).
+
+### OASValidator — service provider
+
+- **Decides:** what in a document breaks OpenAPI's rules: required fields,
+  duplicate `operationId`s, `$ref`s that resolve to nothing, path
+  parameters not declared.
+- **Collaborates with:** `OASDocument`.
 
 ### OASSchema — information holder
 

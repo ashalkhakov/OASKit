@@ -15,8 +15,19 @@ when the app is built.
 
 Design: [docs/DESIGN.md](docs/DESIGN.md).
 
+## Building
+
+| Platform | Build | Tests |
+|---|---|---|
+| Linux, Windows (GNUstep) | `make` | `make check` |
+| macOS, iOS | `make -f Makefile.apple` (OASKit.xcframework) | `make -f Makefile.apple check` |
+
+The Xcode project is generated: `python3 .tools/genxcodeproj.py`.
+
 ## Licence
 
 LGPL-2.1-or-later ([LICENSE](LICENSE)). Request body code is derived from
 [CocoaRestClient](https://github.com/mmattozzi/cocoa-rest-client),
-© Michael Mattozzi, BSD licence.
+© Michael Mattozzi, BSD licence. YAML is read with
+[libyaml](https://github.com/yaml/libyaml) 0.2.5 (ThirdParty/libyaml),
+© Kirill Simonov and Ingy döt Net, MIT licence.

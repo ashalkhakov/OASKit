@@ -1,0 +1,14 @@
+openapi: 3.0.3
+info: {title: Anchors, version: '2'}
+paths:
+  /a:
+    get:
+      responses: &ok
+        '200':
+          description: OK 🐶 fine
+  /b:
+    get:
+      responses: *ok
+x-notes: >
+  Folded
+  text.

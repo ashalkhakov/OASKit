@@ -1,0 +1,483 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		025BE61593911FF40DE4BDD2 /* OASDocument.h */ = { isa = PBXBuildFile; fileRef = 1F853D045B95C7937203E17E /* OASDocument.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		0D1E1DDF71FE8854CAA234CC /* OASJSONParser.m */ = { isa = PBXBuildFile; fileRef = AF142A71F6D09BC6F03C13EE /* OASJSONParser.m */; };
+		143031D5B9571D77DD933F67 /* writer.c */ = { isa = PBXBuildFile; fileRef = A712BEC0E1F3731FFCDAC5E9 /* writer.c */; settings = {COMPILER_FLAGS = "-fvisibility=hidden -Wno-unused-value -Wno-shorten-64-to-32 -Wno-comma -Wno-strict-prototypes -Wno-conditional-uninitialized"; }; };
+		1461737D45EC9E354217EEA7 /* OASDocument.m */ = { isa = PBXBuildFile; fileRef = CB5E2B69F348841D1414AB68 /* OASDocument.m */; };
+		14B3E558188F82D5920A40BB /* OASKit.framework */ = { isa = PBXBuildFile; fileRef = 57FA2B3816FA443E5E82E789 /* OASKit.framework */; };
+		18FF30A7E2688B86E9BD22A2 /* OASValidator.m */ = { isa = PBXBuildFile; fileRef = A1E7DDD496863A5F8E49B970 /* OASValidator.m */; };
+		2A3868340696DC339F9C10F7 /* reader.c */ = { isa = PBXBuildFile; fileRef = BF255CEBB7BC7C135EEAF096 /* reader.c */; settings = {COMPILER_FLAGS = "-fvisibility=hidden -Wno-unused-value -Wno-shorten-64-to-32 -Wno-comma -Wno-strict-prototypes -Wno-conditional-uninitialized"; }; };
+		2E6BC51E515C708015034B49 /* api.c */ = { isa = PBXBuildFile; fileRef = 770CF2DF8AA2A180A434F781 /* api.c */; settings = {COMPILER_FLAGS = "-fvisibility=hidden -Wno-unused-value -Wno-shorten-64-to-32 -Wno-comma -Wno-strict-prototypes -Wno-conditional-uninitialized"; }; };
+		2EDEFB292B55BD2BF50F5243 /* Fixtures */ = { isa = PBXBuildFile; fileRef = 2C1FFD18B41CE239F7C81753 /* Fixtures */; };
+		43907F351B0E01BCBDE668F0 /* OASModel.h */ = { isa = PBXBuildFile; fileRef = C11BC23AA039F9452D2BE14F /* OASModel.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		504E70188EBB483F95ECC2CC /* OASWriter.m */ = { isa = PBXBuildFile; fileRef = 6DD55D1ECA9E91589B504F98 /* OASWriter.m */; };
+		540708101E5EBF1BEE13BE55 /* OASReader.m */ = { isa = PBXBuildFile; fileRef = 626F1A04E10C0542E4000C72 /* OASReader.m */; };
+		67145B7DE0B97080663B90A1 /* OASJournal.h */ = { isa = PBXBuildFile; fileRef = 4994DB67C62ECBB4CFD0BF61 /* OASJournal.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		6A3662145F2175D66653BFF1 /* scanner.c */ = { isa = PBXBuildFile; fileRef = 1D9B7C461487131650D11B83 /* scanner.c */; settings = {COMPILER_FLAGS = "-fvisibility=hidden -Wno-unused-value -Wno-shorten-64-to-32 -Wno-comma -Wno-strict-prototypes -Wno-conditional-uninitialized"; }; };
+		72DDB3ED53D3097315A9ECF5 /* OASEditor.m */ = { isa = PBXBuildFile; fileRef = EBDB173314EF62458756BE96 /* OASEditor.m */; };
+		77D496AB3C0119D6DB65591B /* OASObject.m */ = { isa = PBXBuildFile; fileRef = B14D8AE2968562D9D10C11ED /* OASObject.m */; };
+		7A4BD201A752135AB5E957E7 /* OASMap.m */ = { isa = PBXBuildFile; fileRef = 19B0ECA385D4DED46B22185B /* OASMap.m */; };
+		7A9981839C1C93B18C5A887B /* OASKit.h */ = { isa = PBXBuildFile; fileRef = C6EBD0E05311E82B047A8E13 /* OASKit.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		8C1C3CF6A75037586C1C004D /* OASObject.h */ = { isa = PBXBuildFile; fileRef = 51D35F0B97336232B5A99733 /* OASObject.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		8C96DAAA1FDDAC4FD39B9367 /* loader.c */ = { isa = PBXBuildFile; fileRef = 93D9CB2B251A4178BA400D10 /* loader.c */; settings = {COMPILER_FLAGS = "-fvisibility=hidden -Wno-unused-value -Wno-shorten-64-to-32 -Wno-comma -Wno-strict-prototypes -Wno-conditional-uninitialized"; }; };
+		964A6B940A6AA2278466A567 /* OASModel.m */ = { isa = PBXBuildFile; fileRef = C66841C9399115980D7EE1D1 /* OASModel.m */; };
+		99ABB41B356FFC15F39573EA /* OASMap.h */ = { isa = PBXBuildFile; fileRef = 4AF867FB6AA93FA66D28AA94 /* OASMap.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		9EF8685597978C8E1B67ABA7 /* parser.c */ = { isa = PBXBuildFile; fileRef = 085E774005D06DBDB3E97C5C /* parser.c */; settings = {COMPILER_FLAGS = "-fvisibility=hidden -Wno-unused-value -Wno-shorten-64-to-32 -Wno-comma -Wno-strict-prototypes -Wno-conditional-uninitialized"; }; };
+		A8C7CEC00269B1BB7D4F2CF7 /* dumper.c */ = { isa = PBXBuildFile; fileRef = A293C27808E8FFD8475C6766 /* dumper.c */; settings = {COMPILER_FLAGS = "-fvisibility=hidden -Wno-unused-value -Wno-shorten-64-to-32 -Wno-comma -Wno-strict-prototypes -Wno-conditional-uninitialized"; }; };
+		ACE80615651204166A8FCEDF /* OASJournal.m */ = { isa = PBXBuildFile; fileRef = 45EDF648B462907012117AAF /* OASJournal.m */; };
+		AFDFB2A4F94E5E714E3BC7E6 /* OASEditorTests.m */ = { isa = PBXBuildFile; fileRef = FF84E055F65E94E85C292531 /* OASEditorTests.m */; };
+		C2DFABC60C46114B33A1A801 /* emitter.c */ = { isa = PBXBuildFile; fileRef = 19408852B877AAA3A558A242 /* emitter.c */; settings = {COMPILER_FLAGS = "-fvisibility=hidden -Wno-unused-value -Wno-shorten-64-to-32 -Wno-comma -Wno-strict-prototypes -Wno-conditional-uninitialized"; }; };
+		C3B1F912C4A5C6E7CEF1130E /* OASValidatorTests.m */ = { isa = PBXBuildFile; fileRef = 021A295C958B332C1EDE7E3B /* OASValidatorTests.m */; };
+		C5893631028BA9BA07E406AD /* OASProblem.h */ = { isa = PBXBuildFile; fileRef = 4FE076034881178F6FA3EBA9 /* OASProblem.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		C74743F403DAE7CE6F2E6A94 /* OASTestSupport.m */ = { isa = PBXBuildFile; fileRef = 2219A21948465566BC0A6801 /* OASTestSupport.m */; };
+		DB13ED75B2BD7A415F33E368 /* OASEditor.h */ = { isa = PBXBuildFile; fileRef = 553F9082A336EAEF8887C091 /* OASEditor.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		E4E0AD23C70EEE8878018C1D /* OASWritingTests.m */ = { isa = PBXBuildFile; fileRef = 9CDCE3E845D88EF3CA59ED17 /* OASWritingTests.m */; };
+		E969D8FC52EBD82548D6CA19 /* OASNode.m */ = { isa = PBXBuildFile; fileRef = E5C408BC76D4A89EF9622BA8 /* OASNode.m */; };
+		ED18DE2712C9806480E7CD9B /* OASValidator.h */ = { isa = PBXBuildFile; fileRef = A0A5CC2367F69745941FF009 /* OASValidator.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		F7DC0B6E26CDB5580051A07B /* OASDefines.h */ = { isa = PBXBuildFile; fileRef = 0DF83F36CC05ABF6C630BFF5 /* OASDefines.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		FDAC32BCE012B7A4B390EE3A /* OASYAMLParser.m */ = { isa = PBXBuildFile; fileRef = 4B9C37D6F8B3020B5010CCCF /* OASYAMLParser.m */; };
+		FFD73D3C0773F0311696AFA4 /* OASReadingTests.m */ = { isa = PBXBuildFile; fileRef = AEF9A92F17846EEC1D7B45B1 /* OASReadingTests.m */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		62E4BF268F3273EA0CB8B228 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B040F2E30F91CA754D32D9E7;
+			remoteInfo = OASKit;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		021A295C958B332C1EDE7E3B /* OASValidatorTests.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASValidatorTests.m; path = Tests/OASValidatorTests.m; sourceTree = "<group>"; };
+		085E774005D06DBDB3E97C5C /* parser.c */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = parser.c; path = ThirdParty/libyaml/src/parser.c; sourceTree = "<group>"; };
+		0DF83F36CC05ABF6C630BFF5 /* OASDefines.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASDefines.h; path = Source/OASKit/include/OASKit/OASDefines.h; sourceTree = "<group>"; };
+		19408852B877AAA3A558A242 /* emitter.c */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = emitter.c; path = ThirdParty/libyaml/src/emitter.c; sourceTree = "<group>"; };
+		19B0ECA385D4DED46B22185B /* OASMap.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASMap.m; path = Source/OASKit/OASMap.m; sourceTree = "<group>"; };
+		1D6E748038F5EF4304495A82 /* Common.xcconfig */ = { isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Common.xcconfig; path = Xcode/Configs/Common.xcconfig; sourceTree = "<group>"; };
+		1D9B7C461487131650D11B83 /* scanner.c */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = scanner.c; path = ThirdParty/libyaml/src/scanner.c; sourceTree = "<group>"; };
+		1F853D045B95C7937203E17E /* OASDocument.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASDocument.h; path = Source/OASKit/include/OASKit/OASDocument.h; sourceTree = "<group>"; };
+		2219A21948465566BC0A6801 /* OASTestSupport.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASTestSupport.m; path = Tests/OASTestSupport.m; sourceTree = "<group>"; };
+		2C1FFD18B41CE239F7C81753 /* Fixtures */ = { isa = PBXFileReference; lastKnownFileType = folder; name = Fixtures; path = Tests/Fixtures; sourceTree = "<group>"; };
+		30896F005431DEEC5973B2BD /* OASKitTests.xctest */ = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OASKitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		45EDF648B462907012117AAF /* OASJournal.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASJournal.m; path = Source/OASKit/OASJournal.m; sourceTree = "<group>"; };
+		4994DB67C62ECBB4CFD0BF61 /* OASJournal.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASJournal.h; path = Source/OASKit/include/OASKit/OASJournal.h; sourceTree = "<group>"; };
+		4AF867FB6AA93FA66D28AA94 /* OASMap.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASMap.h; path = Source/OASKit/include/OASKit/OASMap.h; sourceTree = "<group>"; };
+		4B9C37D6F8B3020B5010CCCF /* OASYAMLParser.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASYAMLParser.m; path = Source/OASKit/OASYAMLParser.m; sourceTree = "<group>"; };
+		4FE076034881178F6FA3EBA9 /* OASProblem.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASProblem.h; path = Source/OASKit/include/OASKit/OASProblem.h; sourceTree = "<group>"; };
+		51D35F0B97336232B5A99733 /* OASObject.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASObject.h; path = Source/OASKit/include/OASKit/OASObject.h; sourceTree = "<group>"; };
+		544A6B769D8CFD884117D68E /* OASNode.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASNode.h; path = Source/OASKit/OASNode.h; sourceTree = "<group>"; };
+		553F9082A336EAEF8887C091 /* OASEditor.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASEditor.h; path = Source/OASKit/include/OASKit/OASEditor.h; sourceTree = "<group>"; };
+		57B8FD9789D13B3046801FE6 /* OASObject+Private.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "OASObject+Private.h"; path = "Source/OASKit/OASObject+Private.h"; sourceTree = "<group>"; };
+		57FA2B3816FA443E5E82E789 /* OASKit.framework */ = { isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = OASKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		626F1A04E10C0542E4000C72 /* OASReader.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASReader.m; path = Source/OASKit/OASReader.m; sourceTree = "<group>"; };
+		6A39BD6A1A322B814E9ED908 /* Debug.xcconfig */ = { isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Xcode/Configs/Debug.xcconfig; sourceTree = "<group>"; };
+		6DD55D1ECA9E91589B504F98 /* OASWriter.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASWriter.m; path = Source/OASKit/OASWriter.m; sourceTree = "<group>"; };
+		770CF2DF8AA2A180A434F781 /* api.c */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = api.c; path = ThirdParty/libyaml/src/api.c; sourceTree = "<group>"; };
+		82FF15CF25ACF32BC27A22C5 /* Release.xcconfig */ = { isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Xcode/Configs/Release.xcconfig; sourceTree = "<group>"; };
+		93D9CB2B251A4178BA400D10 /* loader.c */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = loader.c; path = ThirdParty/libyaml/src/loader.c; sourceTree = "<group>"; };
+		9CDCE3E845D88EF3CA59ED17 /* OASWritingTests.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASWritingTests.m; path = Tests/OASWritingTests.m; sourceTree = "<group>"; };
+		A00A89F532DB8A587FBA3ADD /* OASTestSupport.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASTestSupport.h; path = Tests/OASTestSupport.h; sourceTree = "<group>"; };
+		A0A5CC2367F69745941FF009 /* OASValidator.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASValidator.h; path = Source/OASKit/include/OASKit/OASValidator.h; sourceTree = "<group>"; };
+		A1E7DDD496863A5F8E49B970 /* OASValidator.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASValidator.m; path = Source/OASKit/OASValidator.m; sourceTree = "<group>"; };
+		A293C27808E8FFD8475C6766 /* dumper.c */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = dumper.c; path = ThirdParty/libyaml/src/dumper.c; sourceTree = "<group>"; };
+		A712BEC0E1F3731FFCDAC5E9 /* writer.c */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = writer.c; path = ThirdParty/libyaml/src/writer.c; sourceTree = "<group>"; };
+		AEF9A92F17846EEC1D7B45B1 /* OASReadingTests.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASReadingTests.m; path = Tests/OASReadingTests.m; sourceTree = "<group>"; };
+		AF142A71F6D09BC6F03C13EE /* OASJSONParser.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASJSONParser.m; path = Source/OASKit/OASJSONParser.m; sourceTree = "<group>"; };
+		B14D8AE2968562D9D10C11ED /* OASObject.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASObject.m; path = Source/OASKit/OASObject.m; sourceTree = "<group>"; };
+		BF255CEBB7BC7C135EEAF096 /* reader.c */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = reader.c; path = ThirdParty/libyaml/src/reader.c; sourceTree = "<group>"; };
+		C11BC23AA039F9452D2BE14F /* OASModel.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASModel.h; path = Source/OASKit/include/OASKit/OASModel.h; sourceTree = "<group>"; };
+		C3B04EF558E6DC193CA985F5 /* OASParsers.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASParsers.h; path = Source/OASKit/OASParsers.h; sourceTree = "<group>"; };
+		C66841C9399115980D7EE1D1 /* OASModel.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASModel.m; path = Source/OASKit/OASModel.m; sourceTree = "<group>"; };
+		C6EBD0E05311E82B047A8E13 /* OASKit.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASKit.h; path = Source/OASKit/include/OASKit/OASKit.h; sourceTree = "<group>"; };
+		CB5E2B69F348841D1414AB68 /* OASDocument.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASDocument.m; path = Source/OASKit/OASDocument.m; sourceTree = "<group>"; };
+		E5C408BC76D4A89EF9622BA8 /* OASNode.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASNode.m; path = Source/OASKit/OASNode.m; sourceTree = "<group>"; };
+		EBDB173314EF62458756BE96 /* OASEditor.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASEditor.m; path = Source/OASKit/OASEditor.m; sourceTree = "<group>"; };
+		FF84E055F65E94E85C292531 /* OASEditorTests.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASEditorTests.m; path = Tests/OASEditorTests.m; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5AECBD9C248A968305D3AE7C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				14B3E558188F82D5920A40BB /* OASKit.framework */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		671CB2BF53CA974377643C4A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1D5F545FBA1B7116946BB4C6 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				57FA2B3816FA443E5E82E789 /* OASKit.framework */,
+				30896F005431DEEC5973B2BD /* OASKitTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4EAE695AD1F489F78EA3E1C6 = {
+			isa = PBXGroup;
+			children = (
+				BD4F6B25B2F91ED6D704B278 /* OASKit */,
+				80AB5A2AA03670EC73388A94 /* libyaml */,
+				A917D4D14E1517E067A3727C /* Tests */,
+				8140710A5694AA40823C3D84 /* Configs */,
+				1D5F545FBA1B7116946BB4C6 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		6587F335BB0E76E6FC1D2BE6 /* Public */ = {
+			isa = PBXGroup;
+			children = (
+				0DF83F36CC05ABF6C630BFF5 /* OASDefines.h */,
+				1F853D045B95C7937203E17E /* OASDocument.h */,
+				553F9082A336EAEF8887C091 /* OASEditor.h */,
+				4994DB67C62ECBB4CFD0BF61 /* OASJournal.h */,
+				C6EBD0E05311E82B047A8E13 /* OASKit.h */,
+				4AF867FB6AA93FA66D28AA94 /* OASMap.h */,
+				C11BC23AA039F9452D2BE14F /* OASModel.h */,
+				51D35F0B97336232B5A99733 /* OASObject.h */,
+				4FE076034881178F6FA3EBA9 /* OASProblem.h */,
+				A0A5CC2367F69745941FF009 /* OASValidator.h */,
+			);
+			name = Public;
+			sourceTree = "<group>";
+		};
+		80AB5A2AA03670EC73388A94 /* libyaml */ = {
+			isa = PBXGroup;
+			children = (
+				770CF2DF8AA2A180A434F781 /* api.c */,
+				A293C27808E8FFD8475C6766 /* dumper.c */,
+				19408852B877AAA3A558A242 /* emitter.c */,
+				93D9CB2B251A4178BA400D10 /* loader.c */,
+				085E774005D06DBDB3E97C5C /* parser.c */,
+				BF255CEBB7BC7C135EEAF096 /* reader.c */,
+				1D9B7C461487131650D11B83 /* scanner.c */,
+				A712BEC0E1F3731FFCDAC5E9 /* writer.c */,
+			);
+			name = libyaml;
+			sourceTree = "<group>";
+		};
+		8140710A5694AA40823C3D84 /* Configs */ = {
+			isa = PBXGroup;
+			children = (
+				1D6E748038F5EF4304495A82 /* Common.xcconfig */,
+				6A39BD6A1A322B814E9ED908 /* Debug.xcconfig */,
+				82FF15CF25ACF32BC27A22C5 /* Release.xcconfig */,
+			);
+			name = Configs;
+			sourceTree = "<group>";
+		};
+		A917D4D14E1517E067A3727C /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				A00A89F532DB8A587FBA3ADD /* OASTestSupport.h */,
+				FF84E055F65E94E85C292531 /* OASEditorTests.m */,
+				AEF9A92F17846EEC1D7B45B1 /* OASReadingTests.m */,
+				2219A21948465566BC0A6801 /* OASTestSupport.m */,
+				021A295C958B332C1EDE7E3B /* OASValidatorTests.m */,
+				9CDCE3E845D88EF3CA59ED17 /* OASWritingTests.m */,
+				2C1FFD18B41CE239F7C81753 /* Fixtures */,
+			);
+			name = Tests;
+			sourceTree = "<group>";
+		};
+		BD4F6B25B2F91ED6D704B278 /* OASKit */ = {
+			isa = PBXGroup;
+			children = (
+				6587F335BB0E76E6FC1D2BE6 /* Public */,
+				544A6B769D8CFD884117D68E /* OASNode.h */,
+				57B8FD9789D13B3046801FE6 /* OASObject+Private.h */,
+				C3B04EF558E6DC193CA985F5 /* OASParsers.h */,
+				CB5E2B69F348841D1414AB68 /* OASDocument.m */,
+				EBDB173314EF62458756BE96 /* OASEditor.m */,
+				AF142A71F6D09BC6F03C13EE /* OASJSONParser.m */,
+				45EDF648B462907012117AAF /* OASJournal.m */,
+				19B0ECA385D4DED46B22185B /* OASMap.m */,
+				C66841C9399115980D7EE1D1 /* OASModel.m */,
+				E5C408BC76D4A89EF9622BA8 /* OASNode.m */,
+				B14D8AE2968562D9D10C11ED /* OASObject.m */,
+				626F1A04E10C0542E4000C72 /* OASReader.m */,
+				A1E7DDD496863A5F8E49B970 /* OASValidator.m */,
+				6DD55D1ECA9E91589B504F98 /* OASWriter.m */,
+				4B9C37D6F8B3020B5010CCCF /* OASYAMLParser.m */,
+			);
+			name = OASKit;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXHeadersBuildPhase section */
+		AA2963DEFABBD431CEC05FAA /* Headers */ = {
+			isa = PBXHeadersBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F7DC0B6E26CDB5580051A07B /* OASDefines.h */,
+				025BE61593911FF40DE4BDD2 /* OASDocument.h */,
+				DB13ED75B2BD7A415F33E368 /* OASEditor.h */,
+				67145B7DE0B97080663B90A1 /* OASJournal.h */,
+				7A9981839C1C93B18C5A887B /* OASKit.h */,
+				99ABB41B356FFC15F39573EA /* OASMap.h */,
+				43907F351B0E01BCBDE668F0 /* OASModel.h */,
+				8C1C3CF6A75037586C1C004D /* OASObject.h */,
+				C5893631028BA9BA07E406AD /* OASProblem.h */,
+				ED18DE2712C9806480E7CD9B /* OASValidator.h */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXHeadersBuildPhase section */
+
+/* Begin PBXNativeTarget section */
+		B040F2E30F91CA754D32D9E7 /* OASKit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4C3DE1D9E6A9A3093EE5C43F /* Build configuration list for PBXNativeTarget "OASKit" */;
+			buildPhases = (
+				AA2963DEFABBD431CEC05FAA /* Headers */,
+				4F79B4C702CCCCDBD486FEF3 /* Sources */,
+				671CB2BF53CA974377643C4A /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = OASKit;
+			productName = OASKit;
+			productReference = 57FA2B3816FA443E5E82E789 /* OASKit.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+		EDC976B0CB658C6E8D1BA9C8 /* OASKitTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4FE69B4A0CDD9DDBD6C8752F /* Build configuration list for PBXNativeTarget "OASKitTests" */;
+			buildPhases = (
+				21C9AEC902247C68C98A4EDE /* Sources */,
+				5AECBD9C248A968305D3AE7C /* Frameworks */,
+				5FC25AD865E0D619B7818D1F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7644C54A6E5C1FCE32E1BF92 /* PBXTargetDependency */,
+			);
+			name = OASKitTests;
+			productName = OASKitTests;
+			productReference = 30896F005431DEEC5973B2BD /* OASKitTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = CD9FA0E2D682BFD834B756B2 /* Build configuration list for PBXProject "OASKit" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 4EAE695AD1F489F78EA3E1C6;
+			productRefGroup = 1D5F545FBA1B7116946BB4C6 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B040F2E30F91CA754D32D9E7 /* OASKit */,
+				EDC976B0CB658C6E8D1BA9C8 /* OASKitTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5FC25AD865E0D619B7818D1F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2EDEFB292B55BD2BF50F5243 /* Fixtures */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		21C9AEC902247C68C98A4EDE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AFDFB2A4F94E5E714E3BC7E6 /* OASEditorTests.m */,
+				FFD73D3C0773F0311696AFA4 /* OASReadingTests.m */,
+				C74743F403DAE7CE6F2E6A94 /* OASTestSupport.m */,
+				C3B1F912C4A5C6E7CEF1130E /* OASValidatorTests.m */,
+				E4E0AD23C70EEE8878018C1D /* OASWritingTests.m */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4F79B4C702CCCCDBD486FEF3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1461737D45EC9E354217EEA7 /* OASDocument.m */,
+				72DDB3ED53D3097315A9ECF5 /* OASEditor.m */,
+				0D1E1DDF71FE8854CAA234CC /* OASJSONParser.m */,
+				ACE80615651204166A8FCEDF /* OASJournal.m */,
+				7A4BD201A752135AB5E957E7 /* OASMap.m */,
+				964A6B940A6AA2278466A567 /* OASModel.m */,
+				E969D8FC52EBD82548D6CA19 /* OASNode.m */,
+				77D496AB3C0119D6DB65591B /* OASObject.m */,
+				540708101E5EBF1BEE13BE55 /* OASReader.m */,
+				18FF30A7E2688B86E9BD22A2 /* OASValidator.m */,
+				504E70188EBB483F95ECC2CC /* OASWriter.m */,
+				FDAC32BCE012B7A4B390EE3A /* OASYAMLParser.m */,
+				2E6BC51E515C708015034B49 /* api.c */,
+				A8C7CEC00269B1BB7D4F2CF7 /* dumper.c */,
+				C2DFABC60C46114B33A1A801 /* emitter.c */,
+				8C96DAAA1FDDAC4FD39B9367 /* loader.c */,
+				9EF8685597978C8E1B67ABA7 /* parser.c */,
+				2A3868340696DC339F9C10F7 /* reader.c */,
+				6A3662145F2175D66653BFF1 /* scanner.c */,
+				143031D5B9571D77DD933F67 /* writer.c */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7644C54A6E5C1FCE32E1BF92 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B040F2E30F91CA754D32D9E7 /* OASKit */;
+			targetProxy = 62E4BF268F3273EA0CB8B228 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		4ABDED1A221AD4DADE0EF65D /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 82FF15CF25ACF32BC27A22C5 /* Release.xcconfig */;
+			buildSettings = {
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GCC_PREPROCESSOR_DEFINITIONS = ("$(inherited)", YAML_DECLARE_STATIC, "YAML_VERSION_MAJOR=0", "YAML_VERSION_MINOR=2", "YAML_VERSION_PATCH=5", "YAML_VERSION_STRING=\\\"0.2.5\\\"");
+				HEADER_SEARCH_PATHS = ("$(SRCROOT)/Source/OASKit/include", "$(SRCROOT)/Source/OASKit/include/OASKit", "$(SRCROOT)/ThirdParty/libyaml/include");
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@loader_path/Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.ashalkhakov.OASKit;
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		76E595A4E8DC8AB44CBF02AD /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 82FF15CF25ACF32BC27A22C5 /* Release.xcconfig */;
+			buildSettings = {
+				HEADER_SEARCH_PATHS = ("$(SRCROOT)/Tests");
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@loader_path/../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.ashalkhakov.OASKitTests;
+			};
+			name = Release;
+		};
+		97DCF382D8E81B3C42A418D0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 6A39BD6A1A322B814E9ED908 /* Debug.xcconfig */;
+			buildSettings = {
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GCC_PREPROCESSOR_DEFINITIONS = ("$(inherited)", YAML_DECLARE_STATIC, "YAML_VERSION_MAJOR=0", "YAML_VERSION_MINOR=2", "YAML_VERSION_PATCH=5", "YAML_VERSION_STRING=\\\"0.2.5\\\"");
+				HEADER_SEARCH_PATHS = ("$(SRCROOT)/Source/OASKit/include", "$(SRCROOT)/Source/OASKit/include/OASKit", "$(SRCROOT)/ThirdParty/libyaml/include");
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@loader_path/Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.ashalkhakov.OASKit;
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B65496D39BFEE8561ACE28C7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		F8AC2F575669F648C2567834 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 6A39BD6A1A322B814E9ED908 /* Debug.xcconfig */;
+			buildSettings = {
+				HEADER_SEARCH_PATHS = ("$(SRCROOT)/Tests");
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@loader_path/../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.ashalkhakov.OASKitTests;
+			};
+			name = Debug;
+		};
+		FAB907EDE977289FD2F3C47A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4C3DE1D9E6A9A3093EE5C43F /* Build configuration list for PBXNativeTarget "OASKit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				97DCF382D8E81B3C42A418D0 /* Debug */,
+				4ABDED1A221AD4DADE0EF65D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4FE69B4A0CDD9DDBD6C8752F /* Build configuration list for PBXNativeTarget "OASKitTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F8AC2F575669F648C2567834 /* Debug */,
+				76E595A4E8DC8AB44CBF02AD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CD9FA0E2D682BFD834B756B2 /* Build configuration list for PBXProject "OASKit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FAB907EDE977289FD2F3C47A /* Debug */,
+				B65496D39BFEE8561ACE28C7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}
