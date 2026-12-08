@@ -1,0 +1,18 @@
+xcuserdata/
+DerivedData/
+*.xcuserstate
+*.hmap
+*.app
+*.framework
+*.xctest
+build/
+.DS_Store
+.deps/
+
+# GNUstep / gnustep-make
+obj/
+*.bundle
+*.o
+*.d
+*.so
+*.so.*
