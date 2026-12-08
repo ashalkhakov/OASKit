@@ -12,7 +12,7 @@ static NSArray *Colors(void)
   return @[ @"blue", @"black", @"brown" ];
 }
 
-static NSDictionary *RGB(void)
+static NSDictionary *ColorObject(void)
 {
   return @{ @"R" : @100, @"G" : @200, @"B" : @150 };
 }
@@ -21,19 +21,19 @@ static NSDictionary *RGB(void)
 {
   XCTAssertEqualObjects(OASPathParameterText(@"color", @"blue", OASParameterStyleSimple, NO), @"blue");
   XCTAssertEqualObjects(OASPathParameterText(@"color", Colors(), OASParameterStyleSimple, NO), @"blue,black,brown");
-  XCTAssertEqualObjects(OASPathParameterText(@"color", RGB(), OASParameterStyleSimple, NO), @"B,150,G,200,R,100");
-  XCTAssertEqualObjects(OASPathParameterText(@"color", RGB(), OASParameterStyleSimple, YES), @"B=150,G=200,R=100");
+  XCTAssertEqualObjects(OASPathParameterText(@"color", ColorObject(), OASParameterStyleSimple, NO), @"B,150,G,200,R,100");
+  XCTAssertEqualObjects(OASPathParameterText(@"color", ColorObject(), OASParameterStyleSimple, YES), @"B=150,G=200,R=100");
   XCTAssertEqualObjects(OASPathParameterText(@"color", @"blue", OASParameterStyleLabel, NO), @".blue");
   XCTAssertEqualObjects(OASPathParameterText(@"color", Colors(), OASParameterStyleLabel, NO), @".blue,black,brown");
   XCTAssertEqualObjects(OASPathParameterText(@"color", Colors(), OASParameterStyleLabel, YES), @".blue.black.brown");
-  XCTAssertEqualObjects(OASPathParameterText(@"color", RGB(), OASParameterStyleLabel, YES), @".B=150.G=200.R=100");
+  XCTAssertEqualObjects(OASPathParameterText(@"color", ColorObject(), OASParameterStyleLabel, YES), @".B=150.G=200.R=100");
   XCTAssertEqualObjects(OASPathParameterText(@"color", @"", OASParameterStyleMatrix, NO), @";color");
   XCTAssertEqualObjects(OASPathParameterText(@"color", @"blue", OASParameterStyleMatrix, NO), @";color=blue");
   XCTAssertEqualObjects(OASPathParameterText(@"color", Colors(), OASParameterStyleMatrix, NO), @";color=blue,black,brown");
   XCTAssertEqualObjects(OASPathParameterText(@"color", Colors(), OASParameterStyleMatrix, YES),
                         @";color=blue;color=black;color=brown");
-  XCTAssertEqualObjects(OASPathParameterText(@"color", RGB(), OASParameterStyleMatrix, NO), @";color=B,150,G,200,R,100");
-  XCTAssertEqualObjects(OASPathParameterText(@"color", RGB(), OASParameterStyleMatrix, YES), @";B=150;G=200;R=100");
+  XCTAssertEqualObjects(OASPathParameterText(@"color", ColorObject(), OASParameterStyleMatrix, NO), @";color=B,150,G,200,R,100");
+  XCTAssertEqualObjects(OASPathParameterText(@"color", ColorObject(), OASParameterStyleMatrix, YES), @";B=150;G=200;R=100");
   XCTAssertEqualObjects(OASPathParameterText(@"id", @"a b/c", OASParameterStyleSimple, NO), @"a%20b%2Fc");
   XCTAssertEqualObjects(OASPathParameterText(@"flag", @YES, OASParameterStyleSimple, NO), @"true");
 }
@@ -44,13 +44,13 @@ static NSDictionary *RGB(void)
   XCTAssertEqualObjects(OASQueryParameterPairs(@"color", Colors(), OASParameterStyleForm, NO, NO), @[ @"color=blue,black,brown" ]);
   XCTAssertEqualObjects(OASQueryParameterPairs(@"color", Colors(), OASParameterStyleDefault, YES, NO),
                         (@[ @"color=blue", @"color=black", @"color=brown" ]));
-  XCTAssertEqualObjects(OASQueryParameterPairs(@"color", RGB(), OASParameterStyleForm, YES, NO), (@[ @"B=150", @"G=200", @"R=100" ]));
-  XCTAssertEqualObjects(OASQueryParameterPairs(@"color", RGB(), OASParameterStyleForm, NO, NO), @[ @"color=B,150,G,200,R,100" ]);
+  XCTAssertEqualObjects(OASQueryParameterPairs(@"color", ColorObject(), OASParameterStyleForm, YES, NO), (@[ @"B=150", @"G=200", @"R=100" ]));
+  XCTAssertEqualObjects(OASQueryParameterPairs(@"color", ColorObject(), OASParameterStyleForm, NO, NO), @[ @"color=B,150,G,200,R,100" ]);
   XCTAssertEqualObjects(OASQueryParameterPairs(@"color", Colors(), OASParameterStyleSpaceDelimited, NO, NO),
                         @[ @"color=blue%20black%20brown" ]);
   XCTAssertEqualObjects(OASQueryParameterPairs(@"color", Colors(), OASParameterStylePipeDelimited, NO, NO),
                         @[ @"color=blue%7Cblack%7Cbrown" ]);
-  XCTAssertEqualObjects(OASQueryParameterPairs(@"color", RGB(), OASParameterStyleDeepObject, YES, NO),
+  XCTAssertEqualObjects(OASQueryParameterPairs(@"color", ColorObject(), OASParameterStyleDeepObject, YES, NO),
                         (@[ @"color%5BB%5D=150", @"color%5BG%5D=200", @"color%5BR%5D=100" ]));
   XCTAssertEqualObjects(OASQueryParameterPairs(@"q", @"a b/c", OASParameterStyleForm, YES, YES), @[ @"q=a%20b/c" ]);
   XCTAssertNil(OASQueryParameterPairs(@"color", @"blue", OASParameterStyleDeepObject, YES, NO));
@@ -60,7 +60,7 @@ static NSDictionary *RGB(void)
 - (void)testHeadersAndCookies
 {
   XCTAssertEqualObjects(OASHeaderParameterText(Colors(), NO), @"blue,black,brown");
-  XCTAssertEqualObjects(OASHeaderParameterText(RGB(), YES), @"B=150,G=200,R=100");
+  XCTAssertEqualObjects(OASHeaderParameterText(ColorObject(), YES), @"B=150,G=200,R=100");
   XCTAssertEqualObjects(OASHeaderParameterText(@"a b", NO), @"a b");
   XCTAssertEqualObjects(OASCookieParameterPairs(@"color", Colors(), NO), @[ @"color=blue,black,brown" ]);
 }
