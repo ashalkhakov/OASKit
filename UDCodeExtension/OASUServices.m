@@ -356,14 +356,28 @@ static NSError *OASUServicesError(NSString *message)
 
 #pragma mark A service's description and client
 
-- (NSURL *)descriptionURLOfService:(OASUService *)service
+- (NSURL *)URLOfPath:(NSString *)path
 {
-  NSString *path = [service descriptionPath];
   NSURL *folder = [[_workbench project] folderURL];
 
-  if ([path isAbsolutePath] || folder == nil)
+  if ([path isAbsolutePath] || [path hasPrefix:@"~"])
     return [NSURL fileURLWithPath:[path stringByExpandingTildeInPath]];
-  return [folder URLByAppendingPathComponent:path];
+  return [folder ?: [NSURL fileURLWithPath:NSHomeDirectory() isDirectory:YES] URLByAppendingPathComponent:path];
+}
+
+- (NSString *)suggestedFolderNamed:(NSString *)name besideURL:(NSURL *)source
+{
+  NSString *folder;
+
+  if ([_workbench project] != nil)
+    return name;
+  folder = source ? [[source URLByDeletingLastPathComponent] path] : NSHomeDirectory();
+  return [[folder stringByAppendingPathComponent:name] stringByAbbreviatingWithTildeInPath];
+}
+
+- (NSURL *)descriptionURLOfService:(OASUService *)service
+{
+  return [self URLOfPath:[service descriptionPath]];
 }
 
 - (OASUService *)serviceOfDescriptionURL:(NSURL *)url
@@ -389,15 +403,6 @@ static NSError *OASUServicesError(NSString *message)
 }
 
 #pragma mark Importing and exporting
-
-- (NSURL *)folderURLOfPath:(NSString *)path
-{
-  NSURL *project = [[_workbench project] folderURL];
-
-  if ([path isAbsolutePath] || [path hasPrefix:@"~"] || project == nil)
-    return [NSURL fileURLWithPath:[path stringByExpandingTildeInPath] isDirectory:YES];
-  return [project URLByAppendingPathComponent:path isDirectory:YES];
-}
 
 /* The path a service keeps for a file: from the project's folder when it
  * is in it, else absolute. */
@@ -425,7 +430,7 @@ static NSError *OASUServicesError(NSString *message)
                        inProject:(BOOL)inProject error:(NSError **)error
 {
   NSFileManager *files = [NSFileManager defaultManager];
-  NSURL *folderURL = [self folderURLOfPath:folder];
+  NSURL *folderURL = [self URLOfPath:folder];
   NSURL *descriptionURL = [folderURL URLByAppendingPathComponent:[name stringByAppendingPathExtension:
                                                                    [[import document] format] == OASFormatJSON ? @"json" : @"yaml"]];
   NSMutableArray<NSURL *> *targets = [NSMutableArray arrayWithObject:descriptionURL];

@@ -141,7 +141,9 @@ another tool's requests:
 - a **curl** command, pasted (a browser's Copy as cURL makes one).
 
 The import writes an OpenAPI 3.1 description and a request file for each
-request to the folder named, and adds the service:
+request to the folder named, and adds the service. The folder is a path in
+the project; with no project open, it is beside the imported file (a
+relative path there is from your home folder).
 
 - Folders are tags. Each method and path is an operation, named after its
   request. A path's `:name` segments, and `{{name}}` segments whose value is

@@ -95,6 +95,12 @@ FOUNDATION_EXPORT NSString *const OASUAnswerKey;
 /* Forgotten, its secrets too. */
 - (void)removeCredential:(OASCredential *)credential;
 
+/* The file at a path: from the project's folder when it is relative, or
+ * from the home folder when no project is open. */
+- (NSURL *)URLOfPath:(NSString *)path;
+/* The folder a new service of the name is put in: the name, in the
+ * project; else beside the file it comes from, or in the home folder. */
+- (NSString *)suggestedFolderNamed:(NSString *)name besideURL:(nullable NSURL *)source;
 /* Its description's file. */
 - (NSURL *)descriptionURLOfService:(OASUService *)service;
 /* The first service whose description is the file; nil when none is. */

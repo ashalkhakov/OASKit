@@ -32,6 +32,7 @@ static NSString *OASUTrimmed(NSString *text)
   /* The name and folder suggested last: replaced by the next suggestion
    * unless typed over. */
   NSString *_suggestedName;
+  NSString *_suggestedFolder;
 }
 
 - (instancetype)initWithServices:(OASUServices *)services
@@ -81,36 +82,38 @@ static NSString *OASUTrimmed(NSString *text)
   return [[[_tabView selectedTabViewItem] identifier] isEqual:@"curl"];
 }
 
-- (NSURL *)URLOfPath:(NSString *)path
+- (NSURL *)URLOfField:(NSTextField *)field
 {
   OASUServices *services = _services;
-  NSURL *folder = [[[services workbench] project] folderURL];
+  NSString *path = OASUTrimmed([field stringValue]);
 
-  if ([path isAbsolutePath] || [path hasPrefix:@"~"] || folder == nil)
-    return [NSURL fileURLWithPath:[path stringByExpandingTildeInPath]];
-  return [folder URLByAppendingPathComponent:path];
+  return [path length] ? [services URLOfPath:path] : nil;
 }
 
 - (NSData *)dataOfField:(NSTextField *)field
 {
-  NSString *path = OASUTrimmed([field stringValue]);
+  NSURL *url = [self URLOfField:field];
 
-  return [path length] ? [NSData dataWithContentsOfURL:[self URLOfPath:path]] : nil;
+  return url ? [NSData dataWithContentsOfURL:url] : nil;
 }
 
 /* The name a new service is given, and its folder, unless typed over. */
-- (void)suggestName:(NSString *)name
+- (void)suggestName:(NSString *)name besideURL:(NSURL *)source
 {
+  OASUServices *services = _services;
   NSString *typed = OASUTrimmed([_nameField stringValue]);
   NSString *folder = OASUTrimmed([_folderField stringValue]);
+  NSString *suggested;
 
   if ([name length] == 0)
     return;
+  suggested = [services suggestedFolderNamed:name besideURL:source];
   if ([typed length] == 0 || [typed isEqualToString:_suggestedName ?: @""])
     [_nameField setStringValue:name];
-  if ([folder length] == 0 || [folder isEqualToString:_suggestedName ?: @""])
-    [_folderField setStringValue:name];
+  if ([folder length] == 0 || [folder isEqualToString:_suggestedFolder ?: @""])
+    [_folderField setStringValue:suggested];
   _suggestedName = [name copy];
+  _suggestedFolder = [suggested copy];
 }
 
 - (void)readFile
@@ -142,7 +145,7 @@ static NSString *OASUTrimmed(NSString *text)
     }
   [_summaryLabel setStringValue:[NSString stringWithFormat:@"%@: %lu request%@.", [collection name],
                                           (unsigned long)[[collection requests] count], [[collection requests] count] == 1 ? @"" : @"s"]];
-  [self suggestName:[collection name]];
+  [self suggestName:[collection name] besideURL:[self URLOfField:_fileField]];
 }
 
 - (OASUService *)targetService
@@ -330,7 +333,7 @@ static NSString *OASUTrimmed(NSString *text)
   NSURL *url = [NSURL URLWithString:[[[collection requests] firstObject] url] ?: @""];
 
   if ([[url host] length] > 0)
-    [self suggestName:[url host]];
+    [self suggestName:[url host] besideURL:nil];
 }
 
 - (void)tabView:(NSTabView *)tabView didSelectTabViewItem:(NSTabViewItem *)item

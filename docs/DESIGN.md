@@ -358,8 +358,11 @@ changed, its text written only when it is saved or shown as text.
 - **Knows:** a window's services (the project's, then the user's), the
   user's credentials, the wire log (every exchange, newest first), the last
   answer.
-- **Decides:** where a service or credential is kept; the service an
-  `.oasreq` sends to (the one it names).
+- **Decides:** where a service or credential is kept; the file a path
+  names (from the project's folder, or the home folder when no project is
+  open); the folder a new service is suggested in (beside the file it comes
+  from when no project is open); the service an `.oasreq` sends to (the one
+  it names).
 - **Does:** adds, changes and removes services and credentials; reads a
   service's description (from its open document when one is open, so an
   unsaved edit is tried at once); makes a service's `OASService` with its
@@ -430,8 +433,8 @@ changed, its text written only when it is saved or shown as text.
 
 - **Shows:** a file to import, a Postman environment for it, the host or
   environment it asks to choose, what it holds; or a curl command and the
-  service it goes to; the new service's name and folder (the collection's
-  name suggested), whether the project keeps it; the problem.
+  service it goes to; the new service's name and folder (as
+  `OASUServices` suggests), whether the project keeps it; the problem.
 - **Sends:** the collection read to `OASUServices`, as a new service or
   added to one.
 

@@ -452,6 +452,28 @@ static NSString *const OASUTestCollection =
   XCTAssertNil([_services serviceNamed:@"Shop 2"]);
 }
 
+- (void)testWithNoProjectAnImportGoesBesideItsFile
+{
+  NSString *file = [_folder stringByAppendingPathComponent:@"shop.json"];
+  NSString *shop = [_folder stringByAppendingPathComponent:@"Shop"];
+  OASUImportSheet *sheet;
+  OASUService *service;
+
+  [_services setSecretStore:[[OASMemorySecretStore alloc] init]];
+  XCTAssertEqualObjects([[_services URLOfPath:@"Shop"] path], [NSHomeDirectory() stringByAppendingPathComponent:@"Shop"]);
+  XCTAssertEqualObjects([_services suggestedFolderNamed:@"Shop" besideURL:nil], [@"~/Shop" stringByAbbreviatingWithTildeInPath]);
+  XCTAssertTrue([OASUTestCollection writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:NULL]);
+  sheet = [[OASUImportSheet alloc] initWithServices:_services];
+  [[sheet fileField] setStringValue:file];
+  [sheet readFile];
+  XCTAssertEqualObjects([[[sheet folderField] stringValue] stringByExpandingTildeInPath], shop);
+  XCTAssertFalse([[sheet projectCheckbox] isEnabled]);
+  service = [self importIntoProject:sheet import:NULL];
+  XCTAssertNotNil(service, @"%@", [[sheet problemLabel] stringValue]);
+  XCTAssertEqualObjects([service descriptionPath], [shop stringByAppendingPathComponent:@"Shop.yaml"]);
+  XCTAssertTrue([[NSFileManager defaultManager] fileExistsAtPath:[shop stringByAppendingPathComponent:@"Orders/Get order.oasreq"]]);
+}
+
 - (void)testACurlCommandIsAddedToAService
 {
   OASUService *service = [self petstore];
