@@ -1,0 +1,125 @@
+{
+  "info": {
+    "_postman_id": "3f0c2a7e-4b8d-4c1e-9a55-1b2c3d4e5f60",
+    "name": "Swagger Petstore",
+    "description": "The pet store's requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      { "key": "key", "value": "api_key", "type": "string" },
+      { "key": "value", "value": "{{apiKey}}", "type": "string" },
+      { "key": "in", "value": "header", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "{{host}}/api/v3" }
+  ],
+  "item": [
+    {
+      "name": "Pets",
+      "description": "Everything about your pets",
+      "item": [
+        {
+          "name": "Find pets by status",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/findByStatus?status=available",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "pet", "findByStatus" ],
+              "query": [
+                { "key": "status", "value": "available" },
+                { "key": "debug", "value": "1", "disabled": true }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Pets found",
+              "code": 200,
+              "status": "OK",
+              "header": [ { "key": "Content-Type", "value": "application/json" } ],
+              "body": "[{\"id\": 1, \"name\": \"Cat 1\", \"status\": \"available\", \"tags\": [{\"id\": 1, \"name\": \"tag1\"}]}, {\"id\": 2, \"name\": \"Cat 2\", \"status\": \"available\", \"weight\": 4.5}]"
+            }
+          ]
+        },
+        {
+          "name": "Get pet",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pet/:petId",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "pet", ":petId" ],
+              "variable": [ { "key": "petId", "value": "1" } ]
+            },
+            "description": "One pet, by its id."
+          },
+          "response": [
+            {
+              "name": "No such pet",
+              "code": 404,
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Add pet",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 10,\n  \"name\": \"doggie\",\n  \"status\": \"available\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/pet"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Store",
+      "item": [
+        {
+          "name": "Inventory",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/store/inventory"
+          }
+        },
+        {
+          "name": "Log in",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "username", "value": "user1" },
+                { "key": "password", "value": "{{password}}" }
+              ]
+            },
+            "url": "{{baseUrl}}/user/login"
+          }
+        },
+        {
+          "name": "Tenant's orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Tenant", "value": "{{tenant}}" },
+              { "key": "X-Secret", "value": "{{token}}" }
+            ],
+            "url": "{{baseUrl}}/store/order/{{orderId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

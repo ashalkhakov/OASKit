@@ -1,0 +1,72 @@
+# OASKit on Apple's platforms, the familiar way (gnustep-release-actions'
+# macos.yml runs the same). The Xcode project is .tools/genxcodeproj.py's.
+#
+#   make -f Makefile.apple                        OASRuntime.xcframework and
+#                                                 OASKit.xcframework: macOS, iOS,
+#                                                 the iOS Simulator; and oas-gen
+#                                                 and, where UDCode's SDK is in
+#                                                 .deps, UDCode's API Workbench
+#                                                 extension (OpenAPI.bundle)
+#   make -f Makefile.apple check                  the tests (OASKitTests; the
+#                                                 extension's, OpenAPITests)
+#   make -f Makefile.apple install DESTDIR=<dir>  both xcframeworks, and
+#                                                 bin/oas-gen with the macOS
+#                                                 frameworks it loads (Frameworks/)
+#
+# GNUstep: GNUmakefile.
+
+BUILD = build
+DERIVED = $(BUILD)/DerivedData
+PRODUCTS = $(DERIVED)/Build/Products
+# Where a failed test's result bundle is kept (CI uploads it from there).
+RESULTS ?= $(or $(RUNNER_TEMP),$(BUILD))
+XCODEBUILD = xcodebuild -project OASKit.xcodeproj -derivedDataPath $(DERIVED)
+RELEASE_DIRS = Release Release-iphoneos Release-iphonesimulator
+FRAMEWORKS = OASRuntime OASKit
+# UDCode's API Workbench extension, where UDCode's SDK is in .deps
+# (.github/pins.env's UDCODEKIT_VERSION): its bundle, which Scripts/udcx.sh
+# packages, and its tests.
+OPENAPI = $(if $(wildcard .deps/UDCodeKit.xcframework),OpenAPI)
+
+.PHONY: all check install clean udcode-extension
+
+all:
+	@for platform in macOS iOS "iOS Simulator"; do \
+	  $(XCODEBUILD) -scheme OASKit -configuration Release -destination "generic/platform=$$platform" build || exit 1; \
+	done
+	@for fw in $(FRAMEWORKS); do \
+	  rm -rf $(BUILD)/$$fw.xcframework; \
+	  xcodebuild -create-xcframework $(foreach d,$(RELEASE_DIRS),-framework $(PRODUCTS)/$(d)/$$fw.framework) \
+	    -output $(BUILD)/$$fw.xcframework || exit 1; \
+	done
+	$(XCODEBUILD) -scheme oas-gen -configuration Release -destination "generic/platform=macOS" build
+	$(if $(OPENAPI),$(MAKE) -f Makefile.apple udcode-extension)
+
+udcode-extension:
+	$(XCODEBUILD) -scheme OpenAPI -configuration Release -destination 'generic/platform=macOS' build
+
+check:
+	rm -rf $(RESULTS)/OASKitTests.xcresult
+	$(XCODEBUILD) -scheme OASKit -configuration Debug -destination 'platform=macOS' \
+	  -resultBundlePath $(RESULTS)/OASKitTests.xcresult test
+	@if [ -n "$(OPENAPI)" ]; then \
+	  rm -rf $(RESULTS)/OpenAPITests.xcresult; \
+	  $(XCODEBUILD) -scheme OpenAPI -configuration Debug -destination 'platform=macOS' \
+	    -resultBundlePath $(RESULTS)/OpenAPITests.xcresult test || exit 1; \
+	fi
+
+install: all
+	mkdir -p $(DESTDIR)
+	@for fw in $(FRAMEWORKS); do \
+	  rm -rf $(DESTDIR)/$$fw.xcframework; \
+	  cp -R $(BUILD)/$$fw.xcframework $(DESTDIR)/ || exit 1; \
+	done
+	mkdir -p $(DESTDIR)/bin $(DESTDIR)/Frameworks
+	cp $(PRODUCTS)/Release/oas-gen $(DESTDIR)/bin/
+	@for fw in $(FRAMEWORKS); do \
+	  rm -rf $(DESTDIR)/Frameworks/$$fw.framework; \
+	  cp -R $(PRODUCTS)/Release/$$fw.framework $(DESTDIR)/Frameworks/ || exit 1; \
+	done
+
+clean:
+	rm -rf $(BUILD)

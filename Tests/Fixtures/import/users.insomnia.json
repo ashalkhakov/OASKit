@@ -1,0 +1,23 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_source": "insomnia.desktop.app:v8.6.1",
+  "resources": [
+    { "_id": "wrk_1", "_type": "workspace", "parentId": null, "name": "Users API", "description": "People and their accounts." },
+    { "_id": "env_base", "_type": "environment", "parentId": "wrk_1", "name": "Base Environment",
+      "data": { "base_url": "https://api.example.com", "userId": "7", "api": { "version": "v2" } } },
+    { "_id": "env_prod", "_type": "environment", "parentId": "env_base", "name": "Prod", "data": { "token": "prod-token" } },
+    { "_id": "env_dev", "_type": "environment", "parentId": "env_base", "name": "Dev", "data": { "token": "dev-token", "base_url": "http://localhost:3000" } },
+    { "_id": "fld_1", "_type": "request_group", "parentId": "wrk_1", "name": "Users", "description": "Accounts" },
+    { "_id": "req_1", "_type": "request", "parentId": "fld_1", "name": "Get user", "method": "GET",
+      "url": "{{ _.base_url }}/{{ _.api.version }}/users/{{ _.userId }}",
+      "parameters": [ { "name": "fields", "value": "name,email" }, { "name": "skip", "value": "1", "disabled": true } ],
+      "headers": [],
+      "authentication": { "type": "bearer", "token": "{{ _.token }}" }, "body": {} },
+    { "_id": "req_2", "_type": "request", "parentId": "fld_1", "name": "Create user", "method": "POST",
+      "url": "{{ _.base_url }}/{{ _.api.version }}/users",
+      "headers": [ { "name": "Content-Type", "value": "application/json" } ],
+      "authentication": { "type": "bearer", "token": "{{ _.token }}" },
+      "body": { "mimeType": "application/json", "text": "{\"name\": \"Ada\", \"email\": \"ada@example.com\", \"admin\": false}" } }
+  ]
+}

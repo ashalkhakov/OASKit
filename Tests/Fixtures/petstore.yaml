@@ -1,0 +1,119 @@
+# The pet store: a small description for the tests.
+openapi: 3.1.0
+info:
+  title: Pet Store
+  version: 1.0.0   # read as a string
+  description: |
+    Pets, and the people
+    who keep them.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: https://pets.example.com/v1
+    description: Production
+  - url: http://localhost:8080
+paths:
+  # Pets
+  /pets:
+    get:
+      summary: List pets
+      operationId: listPets
+      tags: [pets]
+      parameters:
+        - name: limit
+          in: query
+          description: How many at most
+          required: false
+          schema:
+            type: integer
+            format: int32
+            maximum: 100
+      responses:
+        '200':
+          description: A page of pets
+          headers:
+            x-next:
+              description: The next page
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pets'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      summary: Add a pet
+      operationId: createPet
+      tags: [pets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPet'
+      responses:
+        '201':
+          description: Added
+      security:
+        - apiKey: []
+  # One pet
+  /pets/{petId}:
+    parameters:
+      - name: petId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Show a pet  # by its id
+      operationId: showPetById
+      responses:
+        '200':
+          description: The pet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+    x-internal: true
+components:
+  schemas:
+    Pet:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        tag:
+          type: [string, 'null']
+    NewPet:
+      allOf:
+        - $ref: '#/components/schemas/Pet'
+        - type: object
+          additionalProperties: false
+    Pets:
+      type: array
+      items:
+        $ref: '#/components/schemas/Pet'
+  responses:
+    Error:
+      description: Something went wrong
+      content:
+        application/problem+json:
+          schema: {type: object}
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      name: X-API-Key
+      in: header
+    oauth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://pets.example.com/token
+          scopes:
+            pets:read: Read pets
