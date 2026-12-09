@@ -60,6 +60,16 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)send:(OASRequest *)request
       decode:(nullable id _Nullable (^)(OASHTTPResponse *response, NSError **error))decode
         done:(void (^)(id _Nullable result, OASHTTPResponse *_Nullable response, NSError *_Nullable error))done;
+/* The same, to a target: the action gets the result, or the error, on the
+ * main thread:
+ *   - (void)petDidLoad:(id)result error:(NSError *)error; */
+- (void)send:(OASRequest *)request
+      decode:(nullable id _Nullable (^)(OASHTTPResponse *response, NSError **error))decode
+      target:(id)target
+      action:(SEL)action;
+/* A result, or an error, sent to a target's action on the main thread, as
+ * -send:decode:target:action: sends it. */
+- (void)sendResult:(nullable id)result error:(nullable NSError *)error toTarget:(id)target action:(SEL)action;
 @end
 
 NS_ASSUME_NONNULL_END

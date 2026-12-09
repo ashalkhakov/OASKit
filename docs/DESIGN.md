@@ -195,7 +195,8 @@ Signature V4, JWT.
   Retry-After; a failed connection of an idempotent request).
 - **Does:** sends a request with the credentials its security asks for;
   answers an `OASHTTPResponse` (its `statusError` reads `problem+json`) or
-  why there is none; tells its observer of each exchange.
+  why there is none, to a block or to a target's action (on the main
+  thread); tells its observer of each exchange.
 - **Collaborates with:** `OASService`, `OASRequest`, `OASCredential`, the
   transport.
 
@@ -221,8 +222,8 @@ Signature V4, JWT.
   class per object schema, which reads itself from JSON (saying where a
   value is wrong), writes itself back, copies and compares; and a client
   class with the servers, the security schemes, and per operation a method
-  that builds its `OASRequest`, one that sends it and waits, and one that
-  calls back. What it cannot make in full (a `$ref` to another file, a
+  that builds its `OASRequest`, one that sends it and waits, one that
+  calls a block back, and one that sends a target its action. What it cannot make in full (a `$ref` to another file, a
   per-part encoding, a style the place cannot carry, two operations of one
   name, schemas that extend each other in a circle) is a problem, with its
   line, and then it makes nothing; `oas-gen` prints the problems as a

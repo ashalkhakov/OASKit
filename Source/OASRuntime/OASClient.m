@@ -1,4 +1,5 @@
 #import "OASClient.h"
+#import <objc/message.h>
 #import "OASRuntimePrivate.h"
 
 @implementation OASService
@@ -303,6 +304,22 @@ static NSTimeInterval OASRetryAfter(OASHTTPResponse *response)
     id result = [self send:request decode:decode response:&response error:&error];
 
     done(result, response, result ? nil : error);
+  });
+}
+
+- (void)send:(OASRequest *)request decode:(id (^)(OASHTTPResponse *, NSError **))decode target:(id)target action:(SEL)action
+{
+  [self send:request decode:decode done:^(id result, OASHTTPResponse *response, NSError *error) {
+    [self sendResult:result error:error toTarget:target action:action];
+  }];
+}
+
+- (void)sendResult:(id)result error:(NSError *)error toTarget:(id)target action:(SEL)action
+{
+  dispatch_async(dispatch_get_main_queue(), ^{
+    void (*send)(id, SEL, id, id) = (void (*)(id, SEL, id, id))objc_msgSend;
+
+    send(target, action, result, error);
   });
 }
 

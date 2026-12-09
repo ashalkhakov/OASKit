@@ -5,6 +5,24 @@
 @interface OASGeneratorTests : XCTestCase
 @end
 
+/* The target of a generated client's target-action call. */
+@interface OASTreeReceiver : NSObject
+@property (nonatomic, strong) XCTestExpectation *done;
+@property (nonatomic, strong) STTree *tree;
+@property (nonatomic, strong) NSError *error;
+@property (nonatomic) BOOL onMainThread;
+@end
+
+@implementation OASTreeReceiver
+- (void)treeDidLoad:(STTree *)tree error:(NSError *)error
+{
+  _tree = tree;
+  _error = error;
+  _onMainThread = [NSThread isMainThread];
+  [_done fulfill];
+}
+@end
+
 static OASDocument *Described(NSString *text)
 {
   NSError *error = nil;
@@ -273,6 +291,29 @@ static NSDictionary *PetJSON(void)
   }];
   [self waitForExpectationsWithTimeout:10 handler:nil];
   XCTAssertEqualObjects([tree name], @"root");
+}
+
+- (void)testTargetAction
+{
+  OASFakeTransport *transport = [[OASFakeTransport alloc] initWithAnswer:^OASFakeAnswer *(NSURLRequest *request, NSUInteger index) {
+    return index == 0 ? [OASFakeAnswer status:200 JSON:@{ @"name" : @"root" }] : [OASFakeAnswer status:404 JSON:@{ @"title" : @"No tree" }];
+  }];
+  STStoreClient *store = Store(transport);
+  OASTreeReceiver *receiver = [[OASTreeReceiver alloc] init];
+
+  [receiver setDone:[self expectationWithDescription:@"the tree"]];
+  [store getTreeWithTarget:receiver action:@selector(treeDidLoad:error:)];
+  [self waitForExpectationsWithTimeout:10 handler:nil];
+  XCTAssertEqualObjects([[receiver tree] name], @"root");
+  XCTAssertNil([receiver error]);
+  XCTAssertTrue([receiver onMainThread]);
+
+  [receiver setDone:[self expectationWithDescription:@"no tree"]];
+  [store getTreeWithTarget:receiver action:@selector(treeDidLoad:error:)];
+  [self waitForExpectationsWithTimeout:10 handler:nil];
+  XCTAssertNil([receiver tree]);
+  XCTAssertEqual([[receiver error] code], OASRuntimeErrorStatus);
+  XCTAssertTrue([receiver onMainThread]);
 }
 
 - (void)testWhatCannotBeGeneratedIsAProblem
