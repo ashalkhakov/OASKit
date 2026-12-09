@@ -456,12 +456,15 @@ static NSString *const OASUTestCollection =
 {
   NSString *file = [_folder stringByAppendingPathComponent:@"shop.json"];
   NSString *shop = [_folder stringByAppendingPathComponent:@"Shop"];
+  NSString *suggested;
   OASUImportSheet *sheet;
   OASUService *service;
 
   [_services setSecretStore:[[OASMemorySecretStore alloc] init]];
   XCTAssertEqualObjects([[_services URLOfPath:@"Shop"] path], [NSHomeDirectory() stringByAppendingPathComponent:@"Shop"]);
-  XCTAssertEqualObjects([_services suggestedFolderNamed:@"Shop" besideURL:nil], [@"~/Shop" stringByAbbreviatingWithTildeInPath]);
+  suggested = [_services suggestedFolderNamed:@"Shop" besideURL:nil];
+  XCTAssertTrue([suggested hasPrefix:@"~"], @"%@", suggested);
+  XCTAssertEqualObjects([suggested stringByExpandingTildeInPath], [NSHomeDirectory() stringByAppendingPathComponent:@"Shop"]);
   XCTAssertTrue([OASUTestCollection writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:NULL]);
   sheet = [[OASUImportSheet alloc] initWithServices:_services];
   [[sheet fileField] setStringValue:file];
