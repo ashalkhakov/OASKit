@@ -14,6 +14,7 @@
 #import "OASUBottomViewController.h"
 #import "OASUServiceSheet.h"
 #import "OASUCredentialSheet.h"
+#import "OASUCredentialFieldRow.h"
 
 /* The window's side, as much of it as the extension asks of: its project
  * (a folder of the test's own, or none), its window, and what it was
@@ -204,7 +205,23 @@
   XCTAssertNotNil([serviceSheet credentialsTable]);
   XCTAssertNotNil([credentialSheet sheet]);
   XCTAssertNotNil([credentialSheet typePopup]);
-  XCTAssertEqual([[credentialSheet settingsTable] numberOfColumns], 2, @"the secret column taken out");
+  XCTAssertNotNil([credentialSheet form]);
+  XCTAssertEqual([[credentialSheet nameField] delegate], (id)credentialSheet);
+  for (Class type in [OASCredential credentialClasses])
+    {
+      [[credentialSheet typePopup] selectItemWithTitle:[type displayName]];
+      [credentialSheet typeChosen:nil];
+      XCTAssertEqual([[credentialSheet rows] count], [[type fields] count], @"a row for each field of %@", type);
+      for (OASUCredentialFieldRow *row in [credentialSheet rows])
+        {
+          XCTAssertEqual([[row view] superview], [credentialSheet form]);
+          XCTAssertTrue([[[row label] stringValue] hasSuffix:[[[row field] label] stringByAppendingString:@":"]]);
+          XCTAssertEqualObjects([[row label] toolTip], [[row field] hint]);
+          XCTAssertNotNil([row problemLabel]);
+          XCTAssertTrue([row control] != nil || [row textView] != nil || [row headersTable] != nil || [row fileStatus] != nil,
+                        @"%@ has its control", [[row field] name]);
+        }
+    }
 }
 
 #pragma mark Services and credentials
@@ -237,26 +254,92 @@
 {
   OASMemorySecretStore *store = [[OASMemorySecretStore alloc] init];
   OASUCredentialSheet *sheet = [[OASUCredentialSheet alloc] initWithCredential:nil secretStore:store];
-  NSUInteger basic = [[OASCredential credentialClasses] indexOfObject:[OASBasicCredential class]];
+  OASUCredentialFieldRow *key, *place;
   OASCredential *credential;
 
-  XCTAssertNil([sheet typedCredential], @"no name");
-  XCTAssertTrue([[[sheet problemLabel] stringValue] length] > 0);
-  [[sheet nameField] setStringValue:@"Pets login"];
-  [[sheet typePopup] selectItemAtIndex:(NSInteger)basic];
-  [sheet typeChosen:nil];
-  XCTAssertEqual([[sheet settingsTable] numberOfRows], 2);
-  [sheet setValue:@"aladdin" forRow:@"user"];
-  [sheet setValue:@"open sesame" forRow:@"password"];
+  XCTAssertEqual([sheet credentialClass], [OASAPIKeyCredential class]);
+  key = [sheet rowForField:@"key"];
+  place = [sheet rowForField:@"in"];
+  XCTAssertTrue([[key control] isKindOfClass:[NSSecureTextField class]], @"a secret typed hidden");
+  XCTAssertTrue([[place control] isKindOfClass:[NSPopUpButton class]]);
+  XCTAssertEqualObjects([(NSPopUpButton *)[place control] itemTitles], (@[ @"Header", @"Query parameter", @"Cookie" ]));
+  XCTAssertTrue([[[key label] stringValue] hasPrefix:@"✱"], @"needed");
+  XCTAssertFalse([[[place label] stringValue] hasPrefix:@"✱"]);
+  XCTAssertEqualObjects([[(NSTextField *)[key control] cell] placeholderString], [[key field] hint]);
+  XCTAssertTrue([[key problemLabel] isHidden], @"no problems before adding is tried");
+
+  XCTAssertNil([sheet typedCredential]);
+  XCTAssertTrue([[[sheet nameProblem] stringValue] length] > 0);
+  XCTAssertFalse([[key problemLabel] isHidden], @"the key is needed");
+  XCTAssertTrue([[place problemLabel] isHidden]);
+  [[sheet nameField] setStringValue:@"Petstore key"];
+  [[key control] setStringValue:@"special-key"];
+  [key controlChanged:nil];
+  XCTAssertTrue([[key problemLabel] isHidden], @"fixed as it is typed");
   credential = [sheet typedCredential];
-  XCTAssertTrue([credential isKindOfClass:[OASBasicCredential class]]);
-  XCTAssertEqualObjects([credential settingNamed:@"user"], @"aladdin");
-  XCTAssertEqualObjects([credential secretNamed:@"password"], @"open sesame");
-  XCTAssertFalse([[[credential propertyList] description] containsString:@"sesame"]);
+  XCTAssertTrue([credential isKindOfClass:[OASAPIKeyCredential class]]);
+  XCTAssertEqualObjects([credential name], @"Petstore key");
+  XCTAssertEqualObjects([credential secretNamed:@"key"], @"special-key");
+  XCTAssertEqualObjects([[store secretsForAccount:[credential identifier]] objectForKey:@"key"], @"special-key");
+  XCTAssertFalse([[[credential propertyList] description] containsString:@"special-key"]);
 
   sheet = [[OASUCredentialSheet alloc] initWithCredential:credential secretStore:store];
-  XCTAssertEqualObjects([[sheet nameField] stringValue], @"Pets login");
-  XCTAssertEqualObjects([[sheet typedCredential] identifier], [credential identifier], @"edited, the same credential");
+  XCTAssertEqualObjects([[sheet nameField] stringValue], @"Petstore key");
+  XCTAssertEqualObjects([[[sheet rowForField:@"key"] control] stringValue], @"special-key");
+  [[sheet typePopup] selectItemWithTitle:[OASBearerCredential displayName]];
+  [sheet typeChosen:nil];
+  XCTAssertNil([sheet typedCredential], @"a bearer token is needed");
+  XCTAssertEqualObjects([[store secretsForAccount:[credential identifier]] objectForKey:@"key"], @"special-key",
+                        @"the store untouched until saved");
+  [[[sheet rowForField:@"token"] control] setStringValue:@"t0k"];
+  [[sheet rowForField:@"token"] controlChanged:nil];
+  credential = [sheet typedCredential];
+  XCTAssertTrue([credential isKindOfClass:[OASBearerCredential class]]);
+  XCTAssertEqualObjects([store secretsForAccount:[credential identifier]], @{ @"token" : @"t0k" }, @"the key's secret gone with its type");
+}
+
+- (void)testTheCredentialFormHasAControlForEachKind
+{
+  OASUCredentialSheet *sheet = [[OASUCredentialSheet alloc] initWithCredential:nil secretStore:[[OASMemorySecretStore alloc] init]];
+  OASUCredentialFieldRow *lifetime, *claims, *file, *headers;
+
+  [[sheet nameField] setStringValue:@"Signed"];
+  [[sheet typePopup] selectItemWithTitle:[OASJWTCredential displayName]];
+  [sheet typeChosen:nil];
+  lifetime = [sheet rowForField:@"lifetime"];
+  claims = [sheet rowForField:@"claims"];
+  file = [sheet rowForField:@"privateKey"];
+  XCTAssertEqualObjects([[[lifetime view] viewWithTag:4] stringValue], @"seconds");
+  XCTAssertNotNil([claims textView]);
+  XCTAssertEqualObjects([[file fileStatus] stringValue], @"None chosen");
+  [(NSPopUpButton *)[[sheet rowForField:@"algorithm"] control] selectItemWithTitle:@"RS256"];
+  [[sheet rowForField:@"algorithm"] controlChanged:nil];
+  [[lifetime control] setStringValue:@"soon"];
+  [lifetime controlChanged:nil];
+  XCTAssertNil([sheet typedCredential]);
+  XCTAssertFalse([[lifetime problemLabel] isHidden]);
+  XCTAssertFalse([[file problemLabel] isHidden], @"RS256 signs with a private key");
+  XCTAssertTrue([[[sheet rowForField:@"secret"] problemLabel] isHidden]);
+  XCTAssertEqual([lifetime height], NSHeight([[lifetime view] frame]), @"laid out with its problem");
+  XCTAssertLessThan(NSMaxY([[lifetime view] frame]), NSMinY([[claims view] frame]) + 1, @"rows from the top down, not overlapping");
+  [[lifetime control] setStringValue:@"600"];
+  [lifetime controlChanged:nil];
+  [file setFileContents:[@"-----BEGIN PRIVATE KEY-----" dataUsingEncoding:NSUTF8StringEncoding]];
+  XCTAssertEqualObjects([[file fileStatus] stringValue], @"Chosen (27 bytes)");
+  [[claims textView] setString:@"{\"scope\": \"read\"}"];
+  [claims textDidChange:[NSNotification notificationWithName:NSTextDidChangeNotification object:[claims textView]]];
+  XCTAssertEqualObjects([[sheet typedCredential] settingNamed:@"claims"], @"{\"scope\": \"read\"}");
+
+  sheet = [[OASUCredentialSheet alloc] initWithCredential:nil secretStore:[[OASMemorySecretStore alloc] init]];
+  [[sheet nameField] setStringValue:@"Gateway"];
+  [[sheet typePopup] selectItemWithTitle:[OASHeaderCredential displayName]];
+  [sheet typeChosen:nil];
+  headers = [sheet rowForField:@"headers"];
+  [headers addHeader:nil];
+  XCTAssertEqual([[headers headersTable] numberOfRows], 1);
+  [headers tableView:[headers headersTable] setObjectValue:@"X-Tenant" forTableColumn:[[headers headersTable] tableColumnWithIdentifier:@"name"] row:0];
+  [headers tableView:[headers headersTable] setObjectValue:@"acme" forTableColumn:[[headers headersTable] tableColumnWithIdentifier:@"value"] row:0];
+  XCTAssertEqualObjects([[sheet typedCredential] secretNamed:@"X-Tenant"], @"acme");
 }
 
 - (void)testTheServiceSheetSaysWhatIsMissing

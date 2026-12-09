@@ -211,6 +211,84 @@ static NSString *KeyText(id test, NSString *name)
   XCTAssertEqual([[OASCredential credentialClasses] count], 11u);
 }
 
+- (void)testFieldsSayWhatIsMissing
+{
+  OASAPIKeyCredential *key = [[OASAPIKeyCredential alloc] initWithName:@"Pets"];
+  OASJWTCredential *jwt = [[OASJWTCredential alloc] initWithName:@"Signed"];
+  OASCredentialField *secret = [OASAPIKeyCredential fieldNamed:@"key"];
+  OASCredentialField *lifetime = [OASJWTCredential fieldNamed:@"lifetime"];
+
+  for (Class type in [OASCredential credentialClasses])
+    XCTAssertTrue([[type fields] count] > 0, @"%@", type);
+  XCTAssertEqualObjects([[OASAPIKeyCredential fields] valueForKey:@"name"], (@[ @"key", @"name", @"in" ]));
+  XCTAssertTrue([secret isSecret] && [secret isRequired]);
+  XCTAssertNotNil([key problemOfField:secret]);
+  XCTAssertFalse([key isComplete]);
+  [key setValue:@"special-key" ofField:secret];
+  XCTAssertNil([key problemOfField:secret]);
+  XCTAssertTrue([key isComplete]);
+  XCTAssertEqualObjects([key secretNamed:@"key"], @"special-key");
+  XCTAssertNil([[key settings] objectForKey:@"key"]);
+  [key setValue:@"nowhere" ofField:[OASAPIKeyCredential fieldNamed:@"in"]];
+  XCTAssertNotNil([key problemOfField:[OASAPIKeyCredential fieldNamed:@"in"]]);
+
+  XCTAssertNotNil([jwt problemOfField:[OASJWTCredential fieldNamed:@"secret"]], @"HS256 by default");
+  [jwt setValue:@"RS256" ofField:[OASJWTCredential fieldNamed:@"algorithm"]];
+  XCTAssertNil([jwt problemOfField:[OASJWTCredential fieldNamed:@"secret"]]);
+  XCTAssertNotNil([jwt problemOfField:[OASJWTCredential fieldNamed:@"privateKey"]]);
+  [jwt setValue:[@"-----BEGIN PRIVATE KEY-----" dataUsingEncoding:NSUTF8StringEncoding] ofField:[OASJWTCredential fieldNamed:@"privateKey"]];
+  XCTAssertEqualObjects([jwt secretNamed:@"privateKey"], @"-----BEGIN PRIVATE KEY-----", @"a PEM file kept as text");
+  [jwt setValue:@"5 minutes" ofField:lifetime];
+  XCTAssertNotNil([jwt problemOfField:lifetime]);
+  [jwt setValue:@" 600 " ofField:lifetime];
+  XCTAssertEqualObjects([jwt settingNamed:@"lifetime"], @"600");
+  XCTAssertNil([jwt problemOfField:lifetime]);
+  [jwt setValue:@"[1]" ofField:[OASJWTCredential fieldNamed:@"claims"]];
+  XCTAssertNotNil([jwt problemOfField:[OASJWTCredential fieldNamed:@"claims"]]);
+}
+
+- (void)testAFileAndHeadersAreKeptSecret
+{
+  OASClientCertificateCredential *certificate = [[OASClientCertificateCredential alloc] initWithName:@"Mutual"];
+  OASHeaderCredential *headers = [[OASHeaderCredential alloc] initWithName:@"Gateway"];
+  OASCredentialField *file = [OASClientCertificateCredential fieldNamed:@"pkcs12"];
+  OASCredentialField *pairs = [OASHeaderCredential fieldNamed:@"headers"];
+  NSData *bytes = [NSData dataWithBytes:"\x30\x82\x00\xff" length:4];
+
+  [certificate setValue:bytes ofField:file];
+  XCTAssertEqualObjects([certificate secretNamed:@"pkcs12"], [bytes base64EncodedStringWithOptions:0]);
+  XCTAssertEqualObjects([certificate valueOfField:file], bytes);
+
+  [headers setValue:@[ @[ @"X-Tenant", @"acme" ], @[ @"X-Token", @"t0k" ] ] ofField:pairs];
+  XCTAssertEqualObjects([headers settingNamed:@"headers"], @"X-Tenant\nX-Token");
+  XCTAssertEqualObjects([headers secretNamed:@"X-Token"], @"t0k");
+  XCTAssertFalse([[[headers propertyList] description] containsString:@"t0k"]);
+  [headers setValue:@[ @[ @"X-Tenant", @"acme" ] ] ofField:pairs];
+  XCTAssertNil([headers secretNamed:@"X-Token"], @"a header taken out takes its value");
+  XCTAssertEqualObjects([headers valueOfField:pairs], (@[ @[ @"X-Tenant", @"acme" ] ]));
+  [headers setValue:@[ @[ @"Bad Name", @"x" ] ] ofField:pairs];
+  XCTAssertNotNil([headers problemOfField:pairs]);
+}
+
+- (void)testADraftKeepsNothingUntilMoved
+{
+  OASMemorySecretStore *store = [[OASMemorySecretStore alloc] init];
+  OASBasicCredential *basic = [[OASBasicCredential alloc] initWithName:@"Login"];
+  OASCredential *draft;
+
+  [basic setSecretStore:store];
+  [basic setSetting:@"aladdin" named:@"user"];
+  [basic setSecret:@"open sesame" named:@"password"];
+  draft = [basic draft];
+  XCTAssertEqualObjects([draft identifier], [basic identifier]);
+  XCTAssertEqualObjects([draft secretNamed:@"password"], @"open sesame");
+  [draft setValue:nil ofField:[OASBasicCredential fieldNamed:@"password"]];
+  XCTAssertEqualObjects([basic secretNamed:@"password"], @"open sesame", @"the store untouched");
+  [draft moveSecretsToStore:store];
+  XCTAssertNil([basic secretNamed:@"password"], @"kept as the draft has it");
+  XCTAssertEqual([draft secretStore], store);
+}
+
 /* RFC 7616, 3.9.1. */
 - (void)testDigest
 {

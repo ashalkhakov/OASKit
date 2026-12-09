@@ -21,6 +21,7 @@ OpenAPI_STANDARD_INSTALL = no
 OpenAPI_OBJC_FILES = \
 	OASUBottomViewController.m \
 	OASUBuilderViewController.m \
+	OASUCredentialFieldRow.m \
 	OASUCredentialSheet.m \
 	OASUDocument.m \
 	OASUEditorViewController.m \
@@ -34,6 +35,7 @@ OpenAPI_RESOURCE_FILES = \
 	Resources/LanguageInfo.plist \
 	OASUBottom.xib \
 	OASUBuilder.xib \
+	OASUCredentialField.xib \
 	OASUCredentialSheet.xib \
 	OASUEditor.xib \
 	OASUInspector.xib \

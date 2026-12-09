@@ -88,6 +88,13 @@ The **APIs** navigator lists the window's services and your credentials:
   - AWS Signature Version 4;
   - a signed JWT.
 
+  A credential's sheet asks for what its type needs, a field each, ✱
+  before those it cannot do without; a field's hint shows in it while it
+  is empty, and in its tooltip. What is missing or wrong shows in red
+  under its field when you add the credential. An API key's **Sent as**
+  and **Sent in** are for a service whose description names no API key
+  scheme; a description that has one says where the key goes.
+
   A credential's settings are kept in UDCode's defaults. Its secrets are
   kept where UDCode keeps passwords: the Keychain on macOS, the Secret
   Service on Linux, Windows Credential Manager. Nothing secret is written

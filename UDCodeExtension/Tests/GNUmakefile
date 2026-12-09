@@ -21,6 +21,7 @@ OpenAPITests_OBJC_FILES = \
 	OASUTests.m \
 	../OASUBottomViewController.m \
 	../OASUBuilderViewController.m \
+	../OASUCredentialFieldRow.m \
 	../OASUCredentialSheet.m \
 	../OASUDocument.m \
 	../OASUEditorViewController.m \
@@ -34,6 +35,7 @@ OpenAPITests_OBJC_FILES = \
 OpenAPITests_RESOURCE_FILES = \
 	../OASUBottom.xib \
 	../OASUBuilder.xib \
+	../OASUCredentialField.xib \
 	../OASUCredentialSheet.xib \
 	../OASUEditor.xib \
 	../OASUInspector.xib \

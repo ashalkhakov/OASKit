@@ -15,7 +15,7 @@ links OASRuntime to call a description's operations.
 
 | Role | Here |
 |---|---|
-| **Information holder** | `OASOperation`, `OASParameter`, `OASSchema`, `OASSecurityScheme`, `OASNode` (the carrier); `OASRequest`, `OASHTTPResponse`, `OASAuthScheme`, `OASService`, `OASExchange`. |
+| **Information holder** | `OASOperation`, `OASParameter`, `OASSchema`, `OASSecurityScheme`, `OASNode` (the carrier); `OASRequest`, `OASHTTPResponse`, `OASAuthScheme`, `OASService`, `OASExchange`, `OASCredentialField`. |
 | **Structurer** | `OASDocument`: the description's objects and the links between them. |
 | **Service provider** | `OASReader`, `OASWriter`, `OASValidator`, `OASGenerator`, the credentials (`OASCredential`'s subclasses). |
 | **Coordinator** | `OASClient` (a request's way out and its answer back), `OASEditor` (an editing session). |
@@ -163,11 +163,19 @@ One subclass per type: API key, Basic, Digest, bearer token, custom
 headers, OAuth 2, OpenID Connect, OAuth 1.0a, client certificate, AWS
 Signature V4, JWT.
 
-- **Knows:** its name, identifier and settings; the names of its secrets.
-- **Decides:** whether it can serve a security scheme; whether its token
-  needs refreshing; whether a refused request should be sent again.
-- **Does:** authorizes a request (headers, query, cookie, signature,
-  client certificate); answers a Digest challenge; signs in and refreshes
+- **Knows:** its name, identifier and settings; its type's fields
+  (`OASCredentialField`: each one's label, kind, hint, example, whether it
+  is needed, whether it is secret, its choices); a field's value.
+- **Decides:** what is wrong with a field's value (needed and missing, not
+  a number or URL or choice, missing for the algorithm or flow chosen,
+  claims that are not a JSON object, a header name that is not one);
+  whether it can serve a security scheme; whether its token needs
+  refreshing; whether a refused request should be sent again.
+- **Does:** makes a draft of itself to edit (its secrets in memory),
+  of the same type or another (the fields both have carried over), and
+  moves a draft's secrets to a store; authorizes a request (headers,
+  query, cookie, signature, client certificate); answers a Digest
+  challenge; signs in and refreshes
   (OAuth 2: the system browser and a loopback redirect, with PKCE; or the
   device flow; or client credentials and password without the user).
 - **Collaborates with:** `OASSecretStoring`, the transport (token
@@ -341,8 +349,7 @@ changed, its text written only when it is saved or shown as text.
 - **Shows:** the window's services, each with its operations by tag
   (method, path, summary), and the credentials.
 - **Sends:** add, edit and remove of services and credentials (their sheets:
-  `OASUServiceSheet`, `OASUCredentialSheet`, a field per setting and secret
-  of the credential's type); New Request on an operation (an `.oasreq` set
+  `OASUServiceSheet`, `OASUCredentialSheet`); New Request on an operation (an `.oasreq` set
   up from its parameters and a sample body); open the description.
 
 ### OASUBuilderViewController — controller
@@ -358,10 +365,21 @@ changed, its text written only when it is saved or shown as text.
 
 - **Show:** a service's name, description, base URL, the credential for
   each of its description's security schemes, and whether the project
-  keeps it; a credential's name, type, and a row for each setting and
-  secret of its type, secrets typed hidden.
+  keeps it; a credential's name, type, and a form of its type's fields
+  (an `OASUCredentialFieldRow` each), its problems once adding is tried.
 - **Send:** the service or credential typed, or what is missing; a
-  credential's secrets to its store.
+  credential's draft, its secrets moved to its store when it is added.
+
+### OASUCredentialFieldRow — controller
+
+- **Shows:** one field of a credential: its label, ✱ before it when it is
+  needed, the control its kind is entered with (a text field, hidden for
+  a secret; a number with its unit; a popup of its choices; several
+  lines; a file chosen; a table of headers), its hint as the control's
+  tooltip and placeholder (or its example as the placeholder), and its
+  problem in red under it, the label red too.
+- **Sends:** what is entered, to the credential's draft, as it is
+  entered.
 
 ### OASUBottomViewController — controller
 

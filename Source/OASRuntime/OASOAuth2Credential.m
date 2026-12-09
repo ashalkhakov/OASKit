@@ -57,12 +57,36 @@ static NSString *OASFragmentPage(void)
 
 + (NSString *)type { return @"oauth2"; }
 + (NSString *)displayName { return @"OAuth 2"; }
-+ (NSArray *)settingNames
++ (OASCredentialField *)flowField
 {
-  return @[ @"flow", @"clientId", @"scope", @"clientAuthentication", @"authorizationURL", @"tokenURL",
-            @"deviceAuthorizationURL", @"audience", @"user" ];
+  return OASChoiceField(@"flow", @"Flow", @"How a token is got: unless one is chosen, the first flow of the description's that this credential can use.",
+                        @[ @"", OASFlowAuthorizationCode, OASFlowClientCredentials, OASFlowPassword, OASFlowDeviceAuthorization, OASFlowImplicit ],
+                        @[ @"As the description says", @"Authorization code", @"Client credentials", @"Password", @"Device code", @"Implicit" ]);
 }
-+ (NSArray *)secretNames { return @[ @"clientSecret", @"password" ]; }
+
++ (NSArray *)fields
+{
+  return @[ [self flowField],
+            OASField(@"clientId", @"Client ID", OASCredentialFieldText, YES, @"The app's ID, as it is registered with the service."),
+            OASField(@"clientSecret", @"Client secret", OASCredentialFieldSecret, NO, @"The app's secret, for an app that has one."),
+            OASChoiceField(@"clientAuthentication", @"Secret sent", @"How the token endpoint is given the client secret.",
+                           @[ @"basic", @"body" ], @[ @"In the Authorization header", @"In the request body" ]),
+            OASField(@"scope", @"More scopes", OASCredentialFieldText, NO, @"Scopes asked for besides those an operation needs, separated by spaces."),
+            OASField(@"authorizationURL", @"Authorization URL", OASCredentialFieldURL, NO, @"The sign-in page, when the description gives none or another."),
+            OASField(@"tokenURL", @"Token URL", OASCredentialFieldURL, NO, @"Where tokens are got, when the description gives none or another."),
+            OASField(@"deviceAuthorizationURL", @"Device URL", OASCredentialFieldURL, NO, @"Where the device flow begins, when the description gives none or another."),
+            OASField(@"audience", @"Audience", OASCredentialFieldText, NO, @"The API the token is for, for a service that asks (Auth0)."),
+            OASField(@"user", @"User", OASCredentialFieldText, NO, @"For the password flow: the user's name."),
+            OASField(@"password", @"Password", OASCredentialFieldSecret, NO, @"For the password flow: the user's password.") ];
+}
+
+- (NSString *)problemOfField:(OASCredentialField *)field
+{
+  if ([[field name] isEqualToString:@"user"] && [[self settingNamed:@"flow"] isEqualToString:OASFlowPassword]
+      && [self settingNamed:@"user"] == nil)
+    return @"The password flow signs in as a user.";
+  return [super problemOfField:field];
+}
 
 - (BOOL)canServeScheme:(OASAuthScheme *)scheme
 {
@@ -565,7 +589,22 @@ static NSString *OASFragmentPage(void)
 
 + (NSString *)type { return @"openIdConnect"; }
 + (NSString *)displayName { return @"OpenID Connect"; }
-+ (NSArray *)settingNames { return [[super settingNames] arrayByAddingObject:@"issuer"]; }
++ (OASCredentialField *)flowField
+{
+  return OASChoiceField(@"flow", @"Flow", @"How the user signs in: in the browser, with a code entered on another device, or with a password.",
+                        @[ OASFlowAuthorizationCode, OASFlowDeviceAuthorization, OASFlowPassword ],
+                        @[ @"Authorization code", @"Device code", @"Password" ]);
+}
+
++ (NSArray *)fields
+{
+  NSMutableArray *fields = [[super fields] mutableCopy];
+
+  [fields insertObject:OASField(@"issuer", @"Issuer", OASCredentialFieldURL, NO,
+                                @"The OpenID provider, when the description gives no discovery URL: https://accounts.example.com.")
+               atIndex:1];
+  return fields;
+}
 
 - (BOOL)canServeScheme:(OASAuthScheme *)scheme
 {

@@ -1,12 +1,28 @@
 #import "OASUCredentialSheet.h"
+#import "OASUCredentialFieldRow.h"
+
+/* Above the form (name, type) and below it (the buttons); the most the form
+ * shows before it scrolls. */
+static const CGFloat OASUSheetTop = 98, OASUSheetBottom = 60, OASUFormMost = 440;
+/* Between rows, and above the first. */
+static const CGFloat OASURowGap = 4, OASUFormMargin = 6;
+
+@implementation OASUFormView
+
+- (BOOL)isFlipped
+{
+  return YES;
+}
+
+@end
 
 @interface OASUCredentialSheet ()
 @property (nonatomic, readwrite, strong) IBOutlet NSWindow *sheet;
 @property (nonatomic, readwrite, weak) IBOutlet NSTextField *nameField;
+@property (nonatomic, readwrite, weak) IBOutlet NSTextField *nameProblem;
 @property (nonatomic, readwrite, weak) IBOutlet NSPopUpButton *typePopup;
-@property (nonatomic, readwrite, weak) IBOutlet NSTableView *settingsTable;
-@property (nonatomic, strong) IBOutlet NSTableColumn *secretColumn;
-@property (nonatomic, readwrite, weak) IBOutlet NSTextField *problemLabel;
+@property (nonatomic, weak) IBOutlet NSScrollView *formScroll;
+@property (nonatomic, readwrite, weak) IBOutlet NSView *form;
 @property (nonatomic, weak) IBOutlet NSButton *saveButton;
 @end
 
@@ -15,11 +31,11 @@
   NSArray *_nibObjects;
   NSWindow *_parent;
   void (^_done)(OASCredential *);
-  OASCredential *_credential;
   id<OASSecretStoring> _store;
-  /* The rows: the type's settings, then its secrets; what is typed. */
-  NSArray<NSString *> *_rows;
-  NSMutableDictionary<NSString *, NSString *> *_values;
+  /* What is edited: the credential's draft, of the type chosen. */
+  OASCredential *_draft;
+  NSArray<OASUCredentialFieldRow *> *_rows;
+  BOOL _showsProblems;
 }
 
 - (instancetype)initWithCredential:(OASCredential *)credential secretStore:(id<OASSecretStoring>)store
@@ -34,24 +50,21 @@
   if (![nib instantiateWithOwner:self topLevelObjects:&objects] || _sheet == nil)
     return nil;
   _nibObjects = objects;
-  _credential = credential;
   _store = store;
-  _values = [NSMutableDictionary dictionary];
-  [_settingsTable removeTableColumn:_secretColumn];
+  _draft = [credential draft];
+  [_form setAutoresizesSubviews:NO];
+  [_nameProblem setTextColor:[NSColor respondsToSelector:@selector(systemRedColor)] ? [NSColor systemRedColor] : [NSColor redColor]];
+  [_nameProblem setStringValue:@""];
   [_sheet setTitle:credential ? @"Edit Credential" : @"Add Credential"];
   [_saveButton setTitle:credential ? @"Save" : @"Add"];
   [_nameField setStringValue:[credential name] ?: @""];
-  [_problemLabel setStringValue:@""];
   [_typePopup removeAllItems];
   for (Class type in [OASCredential credentialClasses])
     [_typePopup addItemWithTitle:[type displayName]];
   chosen = credential ? [[OASCredential credentialClasses] indexOfObject:[credential class]] : 0;
   [_typePopup selectItemAtIndex:chosen == NSNotFound ? 0 : (NSInteger)chosen];
-  for (NSString *name in [[credential class] settingNames])
-    [_values setObject:[credential settingNamed:name] ?: @"" forKey:name];
-  for (NSString *name in [[credential class] secretNames])
-    [_values setObject:[credential secretNamed:name] ?: @"" forKey:name];
   [self typeChosen:nil];
+  [_sheet setInitialFirstResponder:_nameField];
   return self;
 }
 
@@ -76,45 +89,91 @@
   return chosen >= 0 && (NSUInteger)chosen < [classes count] ? [classes objectAtIndex:chosen] : [classes firstObject];
 }
 
+- (NSArray *)rows
+{
+  return _rows;
+}
+
+- (OASUCredentialFieldRow *)rowForField:(NSString *)name
+{
+  for (OASUCredentialFieldRow *row in _rows)
+    if ([[[row field] name] isEqualToString:name])
+      return row;
+  return nil;
+}
+
 - (IBAction)typeChosen:(id)sender
 {
   Class type = [self credentialClass];
+  NSMutableArray *rows = [NSMutableArray array];
+  __weak OASUCredentialSheet *weakSelf = self;
 
-  _rows = [[type settingNames] arrayByAddingObjectsFromArray:[type secretNames]];
-  [_settingsTable reloadData];
+  if (_draft == nil)
+    _draft = [[type alloc] initWithName:@""];
+  else if ([_draft class] != type)
+    _draft = [_draft draftOfClass:type];
+  for (OASUCredentialFieldRow *row in _rows)
+    [[row view] removeFromSuperview];
+  for (OASCredentialField *field in [type fields])
+    {
+      OASUCredentialFieldRow *row = [[OASUCredentialFieldRow alloc] initWithField:field credential:_draft];
+
+      if (row == nil)
+        continue;
+      [row setChanged:^(OASUCredentialFieldRow *changed) {
+        [weakSelf showProblems];
+      }];
+      [_form addSubview:[row view]];
+      [rows addObject:row];
+    }
+  _rows = rows;
+  [self showProblems];
+  if ([_sheet respondsToSelector:@selector(recalculateKeyViewLoop)])
+    [_sheet recalculateKeyViewLoop];
 }
 
-- (void)setValue:(NSString *)value forRow:(NSString *)name
+/* Each row's problem, once adding was tried; the rows laid out, the sheet
+ * as tall as they need. */
+- (void)showProblems
 {
-  [_values setObject:value ?: @"" forKey:name];
+  NSString *name = [[_nameField stringValue] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+  CGFloat y = OASUFormMargin, width = NSWidth([[_formScroll contentView] bounds]), shown;
+  NSRect frame;
+
+  [_nameProblem setStringValue:_showsProblems && [name length] == 0 ? @"Name it: services choose it by its name." : @""];
+  for (OASUCredentialFieldRow *row in _rows)
+    {
+      [row showProblem:_showsProblems ? [_draft problemOfField:[row field]] : nil];
+      [[row view] setFrame:NSMakeRect(0, y, width, [row height])];
+      y += [row height] + OASURowGap;
+    }
+  shown = MIN(y, OASUFormMost);
+  [_form setFrame:NSMakeRect(0, 0, width, y)];
+  frame = [_sheet frame];
+  frame.size = [_sheet frameRectForContentRect:NSMakeRect(0, 0, NSWidth([[_sheet contentView] frame]),
+                                                          OASUSheetTop + shown + OASUSheetBottom)].size;
+  frame.origin.y = NSMaxY([_sheet frame]) - frame.size.height;
+  [_sheet setFrame:frame display:[_sheet isVisible]];
+  [_form setNeedsDisplay:YES];
+}
+
+- (void)controlTextDidChange:(NSNotification *)notification
+{
+  if (_showsProblems)
+    [self showProblems];
 }
 
 - (OASCredential *)typedCredential
 {
-  NSCharacterSet *space = [NSCharacterSet whitespaceAndNewlineCharacterSet];
-  NSString *name = [[_nameField stringValue] stringByTrimmingCharactersInSet:space];
-  Class type = [self credentialClass];
-  NSMutableDictionary *settings = [NSMutableDictionary dictionary];
-  NSMutableDictionary *plist;
-  OASCredential *credential;
+  NSString *name = [[_nameField stringValue] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 
-  if ([name length] == 0)
-    {
-      [_problemLabel setStringValue:@"Name it: services choose it by its name."];
-      return nil;
-    }
-  for (NSString *setting in [type settingNames])
-    if ([[_values objectForKey:setting] length] > 0)
-      [settings setObject:[_values objectForKey:setting] forKey:setting];
-  plist = [NSMutableDictionary dictionaryWithObjectsAndKeys:[type type], @"type", name, @"name", settings, @"settings", nil];
-  if (_credential != nil)
-    [plist setObject:[_credential identifier] forKey:@"identifier"];
-  credential = [OASCredential credentialWithPropertyList:plist];
-  [credential setSecretStore:_store];
-  for (NSString *secret in [type secretNames])
-    [credential setSecret:[[_values objectForKey:secret] length] > 0 ? [_values objectForKey:secret] : nil named:secret];
-  [_problemLabel setStringValue:@""];
-  return credential;
+  _showsProblems = YES;
+  [self showProblems];
+  if ([name length] == 0 || ![_draft isComplete])
+    return nil;
+  [_draft setName:name];
+  [_draft moveSecretsToStore:_store];
+  return _draft;
 }
 
 - (void)finish:(OASCredential *)credential
@@ -142,44 +201,6 @@
 - (IBAction)cancel:(id)sender
 {
   [self finish:nil];
-}
-
-#pragma mark NSTableViewDataSource
-
-- (NSInteger)numberOfRowsInTableView:(NSTableView *)table
-{
-  return (NSInteger)[_rows count];
-}
-
-- (NSString *)rowAt:(NSInteger)row
-{
-  return row >= 0 && (NSUInteger)row < [_rows count] ? [_rows objectAtIndex:row] : nil;
-}
-
-- (id)tableView:(NSTableView *)table objectValueForTableColumn:(NSTableColumn *)column row:(NSInteger)row
-{
-  NSString *name = [self rowAt:row];
-
-  if ([[column identifier] isEqualToString:@"name"])
-    return name;
-  return [_values objectForKey:name] ?: @"";
-}
-
-- (void)tableView:(NSTableView *)table setObjectValue:(id)value forTableColumn:(NSTableColumn *)column row:(NSInteger)row
-{
-  NSString *name = [self rowAt:row];
-
-  if (name != nil && [[column identifier] isEqualToString:@"value"])
-    [self setValue:[value description] forRow:name];
-}
-
-/* A secret's value typed hidden. */
-- (NSCell *)tableView:(NSTableView *)table dataCellForTableColumn:(NSTableColumn *)column row:(NSInteger)row
-{
-  if (column != nil && [[column identifier] isEqualToString:@"value"]
-      && [[[self credentialClass] secretNames] containsObject:[self rowAt:row]])
-    return [_secretColumn dataCell];
-  return [column dataCell];
 }
 
 @end

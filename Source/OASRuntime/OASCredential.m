@@ -2,6 +2,47 @@
 #import "OASCredentialPrivate.h"
 #import "OASRuntimePrivate.h"
 
+@implementation OASCredentialField
+
+- (instancetype)initWithName:(NSString *)name label:(NSString *)label kind:(OASCredentialFieldKind)kind
+                        hint:(NSString *)hint required:(BOOL)required
+{
+  if ((self = [super init]) != nil)
+    {
+      _name = [name copy];
+      _label = [label copy];
+      _kind = kind;
+      _hint = [hint copy];
+      _required = required;
+      _secret = kind == OASCredentialFieldSecret || kind == OASCredentialFieldSecretFile;
+      _choices = @[];
+      _choiceTitles = @[];
+    }
+  return self;
+}
+
+@end
+
+OASCredentialField *OASField(NSString *name, NSString *label, OASCredentialFieldKind kind, BOOL required, NSString *hint)
+{
+  return [[OASCredentialField alloc] initWithName:name label:label kind:kind hint:hint required:required];
+}
+
+OASCredentialField *OASChoiceField(NSString *name, NSString *label, NSString *hint, NSArray *choices, NSArray *titles)
+{
+  OASCredentialField *field = OASField(name, label, OASCredentialFieldChoice, NO, hint);
+
+  [field setChoices:choices];
+  [field setChoiceTitles:titles ?: choices];
+  return field;
+}
+
+NSArray *OASUserAndPasswordFields(void)
+{
+  return @[ OASField(@"user", @"User", OASCredentialFieldText, YES, @"The user name to sign in with."),
+            OASField(@"password", @"Password", OASCredentialFieldSecret, NO, @"Its password.") ];
+}
+
 @implementation OASCredential
 {
   NSMutableDictionary *_settings;
@@ -33,14 +74,17 @@
   return [self type];
 }
 
-+ (NSArray *)settingNames
++ (NSArray *)fields
 {
   return @[];
 }
 
-+ (NSArray *)secretNames
++ (OASCredentialField *)fieldNamed:(NSString *)name
 {
-  return @[];
+  for (OASCredentialField *field in [self fields])
+    if ([[field name] isEqualToString:name])
+      return field;
+  return nil;
 }
 
 - (instancetype)initWithName:(NSString *)name
@@ -151,6 +195,115 @@
   [_secretStore setSecrets:nil forAccount:_identifier];
 }
 
+- (instancetype)draft
+{
+  OASCredential *draft = [OASCredential credentialWithPropertyList:[self propertyList]];
+  NSDictionary *secrets = [_secretStore secretsForAccount:_identifier];
+
+  [draft->_secretStore setSecrets:[secrets count] > 0 ? secrets : nil forAccount:_identifier];
+  return draft;
+}
+
+- (OASCredential *)draftOfClass:(Class)type
+{
+  OASCredential *draft = [OASCredential credentialWithPropertyList:@{ @"type" : [type type], @"identifier" : _identifier,
+                                                                      @"name" : _name ?: @"" }];
+
+  for (OASCredentialField *field in [type fields])
+    {
+      OASCredentialField *mine = [[self class] fieldNamed:[field name]];
+      id value = mine != nil && [mine kind] == [field kind] ? [self valueOfField:mine] : nil;
+
+      if (value != nil && ([field kind] != OASCredentialFieldChoice || [[field choices] containsObject:value]))
+        [draft setValue:value ofField:field];
+    }
+  return draft;
+}
+
+- (void)moveSecretsToStore:(id<OASSecretStoring>)store
+{
+  @synchronized(self)
+    {
+      NSDictionary *secrets = [_secretStore secretsForAccount:_identifier];
+
+      [store setSecrets:[secrets count] > 0 ? secrets : nil forAccount:_identifier];
+      _secretStore = store;
+    }
+}
+
+- (id)valueOfField:(OASCredentialField *)field
+{
+  NSString *text = [field isSecret] ? [self secretNamed:[field name]] : [self settingNamed:[field name]];
+
+  if ([field kind] != OASCredentialFieldSecretFile || text == nil)
+    return text;
+  if ([field isTextFile])
+    return OASUTF8(text);
+  return [[NSData alloc] initWithBase64EncodedString:text options:NSDataBase64DecodingIgnoreUnknownCharacters];
+}
+
+- (void)setValue:(id)value ofField:(OASCredentialField *)field
+{
+  NSString *text = nil;
+
+  if ([value isKindOfClass:[NSData class]])
+    {
+      if ([value length] > 0)
+        text = [field isTextFile] ? [[NSString alloc] initWithData:value encoding:NSUTF8StringEncoding]
+                                  : [value base64EncodedStringWithOptions:0];
+    }
+  else if ([value isKindOfClass:[NSString class]])
+    {
+      text = value;
+      if (![field isSecret] && [field kind] != OASCredentialFieldLongText)
+        text = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    }
+  if ([text length] == 0)
+    text = nil;
+  if ([field isSecret])
+    [self setSecret:text named:[field name]];
+  else
+    [self setSetting:text named:[field name]];
+}
+
+- (NSString *)problemOfField:(OASCredentialField *)field
+{
+  id value = [self valueOfField:field];
+  NSURL *url;
+
+  if (value == nil || ([value isKindOfClass:[NSArray class]] && [value count] == 0))
+    return [field isRequired] ? @"Needed." : nil;
+  switch ([field kind])
+    {
+    case OASCredentialFieldNumber:
+      if ([value rangeOfCharacterFromSet:[[NSCharacterSet decimalDigitCharacterSet] invertedSet]].location != NSNotFound
+          || [value longLongValue] <= 0)
+        return [NSString stringWithFormat:@"A whole number of %@.", [field unit] ?: @"units"];
+      break;
+    case OASCredentialFieldURL:
+      url = [NSURL URLWithString:value];
+      if (url == nil || [url host] == nil
+          || !([[[url scheme] lowercaseString] isEqualToString:@"http"] || [[[url scheme] lowercaseString] isEqualToString:@"https"]))
+        return @"An http or https URL.";
+      break;
+    case OASCredentialFieldChoice:
+      if (![[field choices] containsObject:value])
+        return [NSString stringWithFormat:@"One of %@.", [[field choiceTitles] componentsJoinedByString:@", "]];
+      break;
+    default:
+      break;
+    }
+  return nil;
+}
+
+- (BOOL)isComplete
+{
+  for (OASCredentialField *field in [[self class] fields])
+    if ([self problemOfField:field] != nil)
+      return NO;
+  return YES;
+}
+
 - (BOOL)canServeScheme:(OASAuthScheme *)scheme
 {
   return NO;
@@ -227,8 +380,17 @@ void OASAddCookie(NSMutableURLRequest *request, NSString *name, NSString *value)
 
 + (NSString *)type { return @"apiKey"; }
 + (NSString *)displayName { return @"API Key"; }
-+ (NSArray *)settingNames { return @[ @"name", @"in" ]; }
-+ (NSArray *)secretNames { return @[ @"key" ]; }
++ (NSArray *)fields
+{
+  OASCredentialField *name = OASField(@"name", @"Sent as", OASCredentialFieldText, NO,
+                                      @"The header or parameter the key is sent in, when the service's description does not name one.");
+
+  [name setExample:@"X-API-Key"];
+  return @[ OASField(@"key", @"Key", OASCredentialFieldSecret, YES, @"The API key the service gave you."),
+            name,
+            OASChoiceField(@"in", @"Sent in", @"Where the key goes, when the service's description does not say.",
+                           @[ @"header", @"query", @"cookie" ], @[ @"Header", @"Query parameter", @"Cookie" ]) ];
+}
 
 - (BOOL)canServeScheme:(OASAuthScheme *)scheme
 {
@@ -273,8 +435,7 @@ void OASAddCookie(NSMutableURLRequest *request, NSString *name, NSString *value)
 
 + (NSString *)type { return @"basic"; }
 + (NSString *)displayName { return @"Basic Auth"; }
-+ (NSArray *)settingNames { return @[ @"user" ]; }
-+ (NSArray *)secretNames { return @[ @"password" ]; }
++ (NSArray *)fields { return OASUserAndPasswordFields(); }
 
 - (BOOL)canServeScheme:(OASAuthScheme *)scheme
 {
@@ -304,7 +465,10 @@ void OASAddCookie(NSMutableURLRequest *request, NSString *name, NSString *value)
 
 + (NSString *)type { return @"bearer"; }
 + (NSString *)displayName { return @"Bearer Token"; }
-+ (NSArray *)secretNames { return @[ @"token" ]; }
++ (NSArray *)fields
+{
+  return @[ OASField(@"token", @"Token", OASCredentialFieldSecret, YES, @"Sent as \"Authorization: Bearer\" and the token.") ];
+}
 
 - (BOOL)canServeScheme:(OASAuthScheme *)scheme
 {
@@ -333,7 +497,11 @@ void OASAddCookie(NSMutableURLRequest *request, NSString *name, NSString *value)
 
 + (NSString *)type { return @"headers"; }
 + (NSString *)displayName { return @"Custom Headers"; }
-+ (NSArray *)settingNames { return @[ @"headers" ]; }
++ (NSArray *)fields
+{
+  return @[ OASField(@"headers", @"Headers", OASCredentialFieldHeaders, YES,
+                     @"Sent with every request: each header's name, and its value, kept secret.") ];
+}
 
 - (NSArray *)headerNames
 {
@@ -347,6 +515,55 @@ void OASAddCookie(NSMutableURLRequest *request, NSString *name, NSString *value)
         [names addObject:name];
     }
   return names;
+}
+
+- (id)valueOfField:(OASCredentialField *)field
+{
+  NSMutableArray *pairs = [NSMutableArray array];
+
+  if ([field kind] != OASCredentialFieldHeaders)
+    return [super valueOfField:field];
+  for (NSString *name in [self headerNames])
+    [pairs addObject:@[ name, [self secretNamed:name] ?: @"" ]];
+  return [pairs count] > 0 ? pairs : nil;
+}
+
+- (void)setValue:(id)value ofField:(OASCredentialField *)field
+{
+  NSMutableDictionary *secrets = [NSMutableDictionary dictionary];
+  NSMutableArray *names = [NSMutableArray array];
+
+  if ([field kind] != OASCredentialFieldHeaders)
+    {
+      [super setValue:value ofField:field];
+      return;
+    }
+  for (NSString *name in [self headerNames])
+    [secrets setObject:[NSNull null] forKey:name];
+  for (NSArray *pair in value)
+    {
+      NSString *name = [[pair firstObject] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+
+      if ([name length] == 0)
+        continue;
+      [names addObject:name];
+      [secrets setObject:[pair count] > 1 && [[pair objectAtIndex:1] length] > 0 ? [pair objectAtIndex:1] : [NSNull null]
+                  forKey:name];
+    }
+  [self setSetting:[names count] > 0 ? [names componentsJoinedByString:@"\n"] : nil named:@"headers"];
+  [self setSecrets:secrets];
+}
+
+- (NSString *)problemOfField:(OASCredentialField *)field
+{
+  NSCharacterSet *allowed = [NSCharacterSet characterSetWithCharactersInString:
+    @"!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"];
+
+  if ([field kind] == OASCredentialFieldHeaders)
+    for (NSString *name in [self headerNames])
+      if ([name rangeOfCharacterFromSet:[allowed invertedSet]].location != NSNotFound)
+        return [NSString stringWithFormat:@"\u201C%@\u201D is not a header name.", name];
+  return [super problemOfField:field];
 }
 
 - (BOOL)canServeScheme:(OASAuthScheme *)scheme
@@ -382,7 +599,12 @@ void OASAddCookie(NSMutableURLRequest *request, NSString *name, NSString *value)
 
 + (NSString *)type { return @"clientCertificate"; }
 + (NSString *)displayName { return @"Client Certificate"; }
-+ (NSArray *)secretNames { return @[ @"pkcs12", @"password" ]; }
++ (NSArray *)fields
+{
+  return @[ OASField(@"pkcs12", @"Certificate", OASCredentialFieldSecretFile, YES,
+                     @"The PKCS #12 file (.p12, .pfx) with the certificate and its private key."),
+            OASField(@"password", @"Password", OASCredentialFieldSecret, NO, @"The file's password.") ];
+}
 
 - (BOOL)canServeScheme:(OASAuthScheme *)scheme
 {

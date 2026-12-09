@@ -76,8 +76,7 @@ static NSString *OASRequestTarget(NSURLRequest *request)
 
 + (NSString *)type { return @"digest"; }
 + (NSString *)displayName { return @"Digest Auth"; }
-+ (NSArray *)settingNames { return @[ @"user" ]; }
-+ (NSArray *)secretNames { return @[ @"password" ]; }
++ (NSArray *)fields { return OASUserAndPasswordFields(); }
 
 - (BOOL)canServeScheme:(OASAuthScheme *)scheme
 {
@@ -197,8 +196,33 @@ static NSString *OASDigestHex(OASDigest digest, NSString *text)
 
 + (NSString *)type { return @"oauth1"; }
 + (NSString *)displayName { return @"OAuth 1.0a"; }
-+ (NSArray *)settingNames { return @[ @"consumerKey", @"signatureMethod", @"realm" ]; }
-+ (NSArray *)secretNames { return @[ @"consumerSecret", @"token", @"tokenSecret", @"privateKey" ]; }
++ (NSArray *)fields
+{
+  OASCredentialField *key = OASField(@"privateKey", @"Private key", OASCredentialFieldSecretFile, NO,
+                                     @"For RSA-SHA1: the PEM file of the key requests are signed with.");
+
+  [key setTextFile:YES];
+  return @[ OASField(@"consumerKey", @"Consumer key", OASCredentialFieldText, YES, @"The app's key, as the service gave it."),
+            OASField(@"consumerSecret", @"Consumer secret", OASCredentialFieldSecret, NO,
+                     @"The app's secret: HMAC and PLAINTEXT signatures are made with it."),
+            OASChoiceField(@"signatureMethod", @"Signature", @"How requests are signed.",
+                           @[ @"HMAC-SHA1", @"HMAC-SHA256", @"RSA-SHA1", @"PLAINTEXT" ], nil),
+            key,
+            OASField(@"token", @"Token", OASCredentialFieldSecret, NO, @"The access token, when requests are made for a user."),
+            OASField(@"tokenSecret", @"Token secret", OASCredentialFieldSecret, NO, @"The access token's secret."),
+            OASField(@"realm", @"Realm", OASCredentialFieldText, NO, @"Sent in the Authorization header, for a service that asks for one.") ];
+}
+
+- (NSString *)problemOfField:(OASCredentialField *)field
+{
+  BOOL rsa = [[self settingNamed:@"signatureMethod"] isEqualToString:@"RSA-SHA1"];
+
+  if ([[field name] isEqualToString:@"privateKey"] && rsa && [self secretNamed:@"privateKey"] == nil)
+    return @"RSA-SHA1 signs with a private key.";
+  if ([[field name] isEqualToString:@"consumerSecret"] && !rsa && [self secretNamed:@"consumerSecret"] == nil)
+    return [NSString stringWithFormat:@"%@ signs with the consumer secret.", [self settingNamed:@"signatureMethod"] ?: @"HMAC-SHA1"];
+  return [super problemOfField:field];
+}
 
 - (BOOL)canServeScheme:(OASAuthScheme *)scheme
 {
@@ -320,8 +344,17 @@ static NSString *OASOAuthBaseURL(NSURL *URL)
 
 + (NSString *)type { return @"aws"; }
 + (NSString *)displayName { return @"AWS Signature V4"; }
-+ (NSArray *)settingNames { return @[ @"accessKeyId", @"region", @"service" ]; }
-+ (NSArray *)secretNames { return @[ @"secretAccessKey", @"sessionToken" ]; }
++ (NSArray *)fields
+{
+  OASCredentialField *region = OASField(@"region", @"Region", OASCredentialFieldText, NO, @"The region requests are signed for: us-east-1 when empty.");
+
+  [region setExample:@"us-east-1"];
+  return @[ OASField(@"accessKeyId", @"Access key ID", OASCredentialFieldText, YES, @"The IAM access key's ID: AKIA…"),
+            OASField(@"secretAccessKey", @"Secret access key", OASCredentialFieldSecret, YES, @"The access key's secret."),
+            region,
+            OASField(@"service", @"Service", OASCredentialFieldText, YES, @"The service's signing name: s3, execute-api, dynamodb…"),
+            OASField(@"sessionToken", @"Session token", OASCredentialFieldSecret, NO, @"For temporary credentials (STS).") ];
+}
 
 - (BOOL)canServeScheme:(OASAuthScheme *)scheme
 {
@@ -482,8 +515,42 @@ static NSData *OASSortedJSON(id value)
 
 + (NSString *)type { return @"jwt"; }
 + (NSString *)displayName { return @"JWT"; }
-+ (NSArray *)settingNames { return @[ @"algorithm", @"keyId", @"issuer", @"subject", @"audience", @"lifetime", @"claims" ]; }
-+ (NSArray *)secretNames { return @[ @"secret", @"privateKey" ]; }
++ (NSArray *)fields
+{
+  OASCredentialField *key = OASField(@"privateKey", @"Private key", OASCredentialFieldSecretFile, NO,
+                                     @"For RS… and ES…: the PEM file of the key tokens are signed with.");
+  OASCredentialField *lifetime = OASField(@"lifetime", @"Lifetime", OASCredentialFieldNumber, NO,
+                                          @"How long each token is good for: 300 seconds when empty.");
+
+  [key setTextFile:YES];
+  [lifetime setUnit:@"seconds"];
+  [lifetime setExample:@"300"];
+  return @[ OASChoiceField(@"algorithm", @"Algorithm", @"How tokens are signed.",
+                           @[ @"HS256", @"HS384", @"HS512", @"RS256", @"RS384", @"RS512", @"ES256", @"ES384" ], nil),
+            OASField(@"secret", @"Secret", OASCredentialFieldSecret, NO, @"For HS…: the secret shared with the service."),
+            key,
+            OASField(@"keyId", @"Key ID", OASCredentialFieldText, NO, @"Sent in the token's header as kid."),
+            OASField(@"issuer", @"Issuer", OASCredentialFieldText, NO, @"The iss claim."),
+            OASField(@"subject", @"Subject", OASCredentialFieldText, NO, @"The sub claim."),
+            OASField(@"audience", @"Audience", OASCredentialFieldText, NO, @"The aud claim."),
+            lifetime,
+            OASField(@"claims", @"More claims", OASCredentialFieldLongText, NO, @"Further claims, as a JSON object: {\"scope\": \"read\"}.") ];
+}
+
+- (NSString *)problemOfField:(OASCredentialField *)field
+{
+  BOOL shared = [[self settingNamed:@"algorithm"] ?: @"HS256" hasPrefix:@"HS"];
+  NSString *claims = [self settingNamed:@"claims"];
+
+  if ([[field name] isEqualToString:@"secret"] && shared && [self secretNamed:@"secret"] == nil)
+    return [NSString stringWithFormat:@"%@ signs with a shared secret.", [self settingNamed:@"algorithm"] ?: @"HS256"];
+  if ([[field name] isEqualToString:@"privateKey"] && !shared && [self secretNamed:@"privateKey"] == nil)
+    return [NSString stringWithFormat:@"%@ signs with a private key.", [self settingNamed:@"algorithm"]];
+  if ([[field name] isEqualToString:@"claims"] && claims != nil
+      && ![[NSJSONSerialization JSONObjectWithData:OASUTF8(claims) options:0 error:NULL] isKindOfClass:[NSDictionary class]])
+    return @"Claims are a JSON object: {\"name\": value, …}.";
+  return [super problemOfField:field];
+}
 
 - (BOOL)canServeScheme:(OASAuthScheme *)scheme
 {

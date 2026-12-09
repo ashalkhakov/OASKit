@@ -3,11 +3,14 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class OASUCredentialFieldRow;
+
 /* A credential added or edited (OASUCredentialSheet.xib): its name, its
- * type, and a row for each setting and secret of its type, secrets typed
- * hidden. What it makes keeps its identifier; its secrets go to the store
- * given when it is saved. */
-@interface OASUCredentialSheet : NSObject <NSTableViewDataSource, NSTableViewDelegate>
+ * type, and a form of its type's fields, a row each. It edits a draft:
+ * nothing is kept until it is added or saved, its secrets then going to
+ * the store given. Problems show once adding is tried, and follow what is
+ * typed from then on. */
+@interface OASUCredentialSheet : NSObject <NSTextFieldDelegate>
 
 - (nullable instancetype)initWithCredential:(nullable OASCredential *)credential
                                 secretStore:(id<OASSecretStoring>)store NS_DESIGNATED_INITIALIZER;
@@ -16,15 +19,15 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, readonly) NSWindow *sheet;
 @property (nonatomic, weak, readonly) NSTextField *nameField;
+@property (nonatomic, weak, readonly) NSTextField *nameProblem;
 @property (nonatomic, weak, readonly) NSPopUpButton *typePopup;
-@property (nonatomic, weak, readonly) NSTableView *settingsTable;
-@property (nonatomic, weak, readonly) NSTextField *problemLabel;
+@property (nonatomic, weak, readonly) NSView *form;
 
-/* The type chosen, and what is typed for each of its settings and
- * secrets. */
+/* The type chosen, and the rows of its fields. */
 @property (nonatomic, readonly) Class credentialClass;
-- (void)setValue:(nullable NSString *)value forRow:(NSString *)name;
-/* The credential typed, its secrets in the store; nil, the problem shown,
+@property (nonatomic, readonly, copy) NSArray<OASUCredentialFieldRow *> *rows;
+- (nullable OASUCredentialFieldRow *)rowForField:(NSString *)name;
+/* The credential typed, its secrets in the store; nil, the problems shown,
  * when it is not complete. */
 - (nullable OASCredential *)typedCredential;
 
@@ -32,6 +35,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (IBAction)save:(nullable id)sender;
 - (IBAction)cancel:(nullable id)sender;
 
+@end
+
+/* A form's rows, laid from the top down. */
+@interface OASUFormView : NSView
 @end
 
 NS_ASSUME_NONNULL_END
