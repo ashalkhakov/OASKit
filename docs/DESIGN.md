@@ -15,12 +15,12 @@ links OASRuntime to call a description's operations.
 
 | Role | Here |
 |---|---|
-| **Information holder** | `OASOperation`, `OASParameter`, `OASSchema`, `OASSecurityScheme`, `OASNode` (the carrier); `OASRequest`, `OASHTTPResponse`, `OASAuthScheme`, `OASService`, `OASExchange`, `OASCredentialField`. |
+| **Information holder** | `OASOperation`, `OASParameter`, `OASSchema`, `OASSecurityScheme`, `OASNode` (the carrier); `OASRequest`, `OASHTTPResponse`, `OASAuthScheme`, `OASService`, `OASExchange`, `OASCredentialField`; `OASRequestFile`, `OASCollection` (another tool's requests), `OASImport`. |
 | **Structurer** | `OASDocument`: the description's objects and the links between them. |
-| **Service provider** | `OASReader`, `OASWriter`, `OASValidator`, `OASGenerator`, the credentials (`OASCredential`'s subclasses). |
+| **Service provider** | `OASReader`, `OASWriter`, `OASValidator`, `OASGenerator`, `OASDescriber` (a collection into a description), the Postman writer, the credentials (`OASCredential`'s subclasses). |
 | **Coordinator** | `OASClient` (a request's way out and its answer back), `OASEditor` (an editing session). |
 | **Controller** | The extension's view controllers decide nothing: they show `OASEditor`'s model and send its commands. |
-| **Interfacer** | `OASYAMLParser`, `OASJSONParser`, `OASWriter` (JSON, YAML), the transport (`OASTransport`: HTTP), `OASSecretStore` (where secrets are kept), `OASLoopbackListener` (a sign-in's redirect). |
+| **Interfacer** | `OASYAMLParser`, `OASJSONParser`, `OASWriter` (JSON, YAML), the transport (`OASTransport`: HTTP), `OASSecretStore` (where secrets are kept), `OASLoopbackListener` (a sign-in's redirect), `OASCollection`'s readers (Postman, Insomnia, HAR, curl). |
 
 ## Where responsibilities go
 
@@ -246,6 +246,67 @@ Signature V4, JWT.
 - **Does:** undo and redo by putting those states back.
 - **Collaborates with:** `OASDocument`, `OASEditor`.
 
+### OASRequestFile — information holder
+
+- **Knows:** an `.oasreq`: the service and the `operationId` it names, the
+  parameters' values as typed, the body's media type and text; its text
+  (JSON, keys sorted).
+- **Does:** sets itself up for an operation (its parameters' samples, a
+  sample body of its first media type); makes its request of a
+  description, values read as their schemas' types, saying which required
+  one is missing.
+- **Collaborates with:** `OASOperation`, `OASSchema` (`-valueOfText:`,
+  `-sampleValue`).
+
+### OASCollection — information holder
+
+- **Knows:** another tool's requests as it keeps them (`OASCapturedRequest`:
+  folders, method, URL with `{{variables}}` as written, query, headers,
+  path variables, body or form fields, way of signing in, kept answers),
+  its variables (secret or not), its folders' descriptions.
+- **Decides:** what format some bytes are (Postman collection or
+  environment, Insomnia export, HAR, curl command) and what a file asks to
+  choose (a recording's host, an Insomnia environment).
+- **Does:** reads each format (its class methods): Postman v2.0 and v2.1
+  with inherited auth; Insomnia v4, its environment over the base one; a
+  HAR's fetch and XHR requests to one host, transport headers left out; a
+  curl command line as a shell splits it. What cannot be imported (a file
+  sent, a template tag, an option curl has that it does not know) is an
+  error, never left out.
+- **Collaborates with:** `OASDescriber` (through `-importAsService:…` and
+  `-importIntoDocument:…`).
+
+### OASDescriber — service provider
+
+- **Knows:** the collection, the description it makes or adds to, the
+  variables by name, the schemes and credentials made so far, the problems.
+- **Decides:** each request's server and path template (`:name`,
+  `{{name}}` of an id, `{name}`; in a recording, numbers and UUIDs), the
+  operation it is (one there is whose path matches, else one added), each
+  value's place (a parameter's example, or a secret's scheme), the security
+  scheme for each way of signing in, the server most requests go to, the
+  security most operations share.
+- **Does:** makes the operations, parameters, bodies' and answers' schemas
+  (from their examples, merged), tags from folders, security schemes, a
+  credential per scheme (secrets in memory) and a request file per request;
+  gives them as an `OASImport`, or every problem as one error and nothing.
+- **Collaborates with:** `OASCollection`, `OASDocument`, `OASCredential`,
+  `OASRequestFile`.
+
+### OASImport, OASNamedRequest — information holders
+
+- **Know:** a collection made into a description: the description, the
+  URL its requests go to, its request files and where each goes under the
+  service's folder, a credential by security scheme.
+
+### OASDocument (OASPostman) — service provider
+
+- **Does:** writes a description as a Postman v2.1 collection: a folder per
+  tag, an item per request file (else per operation, its samples in it), the
+  base URL a variable, each security scheme as Postman signs in, its
+  secrets empty variables.
+- **Collaborates with:** `OASRequestFile`, `OASSecurityScheme`.
+
 ## API Workbench, the UDCode extension
 
 The extension (`UDCodeExtension/`, prefix `OASU`) is built as ODataKit's
@@ -303,27 +364,20 @@ changed, its text written only when it is saved or shown as text.
   service's description (from its open document when one is open, so an
   unsaved edit is tried at once); makes a service's `OASService` with its
   credentials; sends a request and posts its answer; signs a credential in
-  (the OAuth flows' panel or browser).
+  (the OAuth flows' panel or browser); makes a service of an `OASImport`
+  (its description and request files written to a folder, nothing written
+  when one is there already; its credentials added, secrets to the store);
+  adds a curl command's requests to a service's description (in its editor,
+  as one step, when it is open); finds a service's request files and
+  writes it as a Postman collection.
 - **Collaborates with:** `OASService`, `OASClient` (its observer is the wire
   log), `OASCredential`, `OASUSecretStore` (`OASSecretStoring` over UDCode's
-  credential store).
+  credential store), `OASCollection`, `OASUDocument`.
 
 ### OASUAnswer — information holder
 
 - **Knows:** the request sent, its status, headers, body, duration, or why
   there was none; the body as text (JSON indented).
-
-### OASURequestFile — information holder
-
-- **Knows:** an `.oasreq`: the service and the `operationId` it names, the
-  parameters' values as typed, the body's media type and text; its text
-  (JSON, keys sorted).
-- **Does:** sets itself up for an operation (its parameters' samples, a
-  sample body of its first media type); makes its request of a
-  description, values read as their schemas' types, saying which required
-  one is missing.
-- **Collaborates with:** `OASOperation`, `OASSchema` (`-valueOfText:`,
-  `-sampleValue`).
 
 ### OASUEditorViewController — controller
 
@@ -350,7 +404,9 @@ changed, its text written only when it is saved or shown as text.
   (method, path, summary), and the credentials.
 - **Sends:** add, edit and remove of services and credentials (their sheets:
   `OASUServiceSheet`, `OASUCredentialSheet`); New Request on an operation (an `.oasreq` set
-  up from its parameters and a sample body); open the description.
+  up from its parameters and a sample body); open the description; Import
+  Requests (`OASUImportSheet`; a curl command added to a service opens its
+  request); Export to Postman (a save panel).
 
 ### OASUBuilderViewController — controller
 
@@ -369,6 +425,15 @@ changed, its text written only when it is saved or shown as text.
   (an `OASUCredentialFieldRow` each), its problems once adding is tried.
 - **Send:** the service or credential typed, or what is missing; a
   credential's draft, its secrets moved to its store when it is added.
+
+### OASUImportSheet — controller
+
+- **Shows:** a file to import, a Postman environment for it, the host or
+  environment it asks to choose, what it holds; or a curl command and the
+  service it goes to; the new service's name and folder (the collection's
+  name suggested), whether the project keeps it; the problem.
+- **Sends:** the collection read to `OASUServices`, as a new service or
+  added to one.
 
 ### OASUCredentialFieldRow — controller
 

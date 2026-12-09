@@ -33,6 +33,8 @@ NS_ASSUME_NONNULL_BEGIN
                         root:(OASNode *_Nullable *_Nonnull)root
                       source:(nullable OASSource *)source
                       indent:(NSUInteger)indent;
+/* A value (as OASNode's nodeWithValue: takes) as JSON, indented by two. */
++ (NSString *)JSONTextOfValue:(id)value;
 @end
 
 /* The reader: the carrier into objects. */

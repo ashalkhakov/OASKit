@@ -28,7 +28,7 @@ OpenAPI_OBJC_FILES = \
 	OASUExtension.m \
 	OASUInspectorViewController.m \
 	OASUNavigatorViewController.m \
-	OASURequestFile.m \
+	OASUImportSheet.m \
 	OASUServiceSheet.m \
 	OASUServices.m
 OpenAPI_RESOURCE_FILES = \
@@ -40,6 +40,7 @@ OpenAPI_RESOURCE_FILES = \
 	OASUEditor.xib \
 	OASUInspector.xib \
 	OASUNavigator.xib \
+	OASUImportSheet.xib \
 	OASUServiceSheet.xib
 
 OpenAPI_INCLUDE_DIRS = -I. -I../Source/OASRuntime/include -I../Source/OASKit/include

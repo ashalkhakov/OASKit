@@ -19,6 +19,7 @@ OASKitTests_OBJC_FILES = \
 	OASEditorTests.m \
 	OASFakeService.m \
 	OASGeneratorTests.m \
+	OASImportTests.m \
 	OASReadingTests.m \
 	OASRuntimeTests.m \
 	OASTestSupport.m \

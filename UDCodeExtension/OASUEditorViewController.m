@@ -2,7 +2,7 @@
 #import "OASUInspectorViewController.h"
 #import "OASUDocument.h"
 #import "OASUServices.h"
-#import "OASURequestFile.h"
+#import <OASKit/OASRequestFile.h>
 #import <objc/runtime.h>
 #import <UDCodeKit/UDCodeDocument.h>
 #import <UDCodeKit/UDWorkbench.h>
@@ -376,14 +376,14 @@ static UDDiagnosticSource const OASUIssueSource = @"openapi";
   OASOperation *operation = [self selectedOperation];
   OASUServices *services = _services;
   OASUService *service = [_document fileURL] ? [services serviceOfDescriptionURL:[_document fileURL]] : nil;
-  OASURequestFile *file;
+  OASRequestFile *file;
 
   if (operation == nil)
     {
       NSBeep();
       return;
     }
-  file = [OASURequestFile fileForOperation:operation service:[service name]];
+  file = [OASRequestFile fileForOperation:operation service:[service name]];
   [[services workbench] openUntitledDocumentWithText:[file text] languageMode:@"oasreq"
                                                 name:[[operation operationId] ?: @"Request" stringByAppendingPathExtension:@"oasreq"]];
 }

@@ -102,6 +102,12 @@
                         <action selector="addCredential:" target="-2" id="NV-a-credential-a"/>
                     </connections>
                 </menuItem>
+                <menuItem isSeparatorItem="YES" id="NV-a-sep"/>
+                <menuItem title="Import Requests…" id="NV-a-import">
+                    <connections>
+                        <action selector="importRequests:" target="-2" id="NV-a-import-a"/>
+                    </connections>
+                </menuItem>
             </items>
         </menu>
         <menu title="Item" id="NV-menu">
@@ -127,6 +133,11 @@
                         <action selector="signIn:" target="-2" id="NV-m-signin-a"/>
                     </connections>
                 </menuItem>
+                <menuItem title="Export to Postman…" id="NV-m-export">
+                    <connections>
+                        <action selector="exportToPostman:" target="-2" id="NV-m-export-a"/>
+                    </connections>
+                </menuItem>
                 <menuItem title="Remove" id="NV-m-remove">
                     <connections>
                         <action selector="removeItem:" target="-2" id="NV-m-remove-a"/>
@@ -141,6 +152,11 @@
                 <menuItem title="Add Credential…" id="NV-m-credential">
                     <connections>
                         <action selector="addCredential:" target="-2" id="NV-m-credential-a"/>
+                    </connections>
+                </menuItem>
+                <menuItem title="Import Requests…" id="NV-m-import">
+                    <connections>
+                        <action selector="importRequests:" target="-2" id="NV-m-import-a"/>
                     </connections>
                 </menuItem>
             </items>

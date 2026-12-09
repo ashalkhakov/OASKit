@@ -2,7 +2,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class UDCodeDocument, OASUServices, OASURequestFile;
+@class UDCodeDocument, OASUServices, OASRequestFile;
 
 /* An .oasreq document's tab (OASUBuilder.xib): its request built from its
  * service's description: the service and the operation chosen, a value
@@ -28,7 +28,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) NSTextView *bodyView;
 
 /* The request as the document's text says, as edited. */
-@property (nonatomic, readonly, copy) OASURequestFile *file;
+@property (nonatomic, readonly, copy) OASRequestFile *file;
 /* The text read again. */
 - (void)read;
 /* The request written as the text, now. */

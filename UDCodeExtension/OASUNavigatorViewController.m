@@ -1,8 +1,9 @@
 #import "OASUNavigatorViewController.h"
 #import "OASUServices.h"
-#import "OASURequestFile.h"
+#import <OASKit/OASRequestFile.h>
 #import "OASUServiceSheet.h"
 #import "OASUCredentialSheet.h"
+#import "OASUImportSheet.h"
 #import <objc/runtime.h>
 
 static NSString *const OASUServicesHeading = @"Services";
@@ -276,7 +277,7 @@ static NSString *const OASUCredentialsHeading = @"Credentials";
 - (void)editCredential:(OASCredential *)credential
 {
   OASUServices *services = _services;
-  OASUCredentialSheet *sheet = [[OASUCredentialSheet alloc] initWithCredential:credential secretStore:[OASUServices secretStore]];
+  OASUCredentialSheet *sheet = [[OASUCredentialSheet alloc] initWithCredential:credential secretStore:[services secretStore]];
   __weak OASUNavigatorViewController *weakSelf = self;
 
   _sheet = sheet ? @[ sheet ] : nil;
@@ -344,14 +345,14 @@ static NSString *const OASUCredentialsHeading = @"Credentials";
 {
   OASUServices *services = _services;
   id item = [self selectedItem];
-  OASURequestFile *file;
+  OASRequestFile *file;
 
   if (![item isKindOfClass:[OASOperation class]])
     {
       NSBeep();
       return;
     }
-  file = [OASURequestFile fileForOperation:item service:[[self serviceOfItem:item] name]];
+  file = [OASRequestFile fileForOperation:item service:[[self serviceOfItem:item] name]];
   [[services workbench] openUntitledDocumentWithText:[file text] languageMode:@"oasreq"
                                                 name:[[item operationId] ?: @"Request" stringByAppendingPathExtension:@"oasreq"]];
 }
@@ -434,6 +435,56 @@ static NSString *const OASUCredentialsHeading = @"Credentials";
   [self signInTo:[self serviceOfItem:[self selectedItem]] schemes:schemes];
 }
 
+- (IBAction)importRequests:(id)sender
+{
+  OASUServices *services = _services;
+  OASUImportSheet *sheet = [[OASUImportSheet alloc] initWithServices:services];
+  __weak OASUNavigatorViewController *weakSelf = self;
+
+  _sheet = sheet ? @[ sheet ] : nil;
+  [sheet beginSheetForWindow:[self window] done:^(OASUService *service, OASImport *import) {
+    OASUNavigatorViewController *strongSelf = weakSelf;
+    OASNamedRequest *first = [[import requests] firstObject];
+    BOOL added = [sheet targetService] != nil;
+
+    if (service != nil)
+      {
+        [strongSelf selectItem:service];
+        if (added && first != nil)
+          [[services workbench] openUntitledDocumentWithText:[[first file] text] languageMode:@"oasreq"
+                                                        name:[[first path] lastPathComponent]];
+      }
+    if (strongSelf != nil)
+      strongSelf->_sheet = nil;
+  }];
+}
+
+- (IBAction)exportToPostman:(id)sender
+{
+  OASUServices *services = _services;
+  OASUService *service = [self serviceOfItem:[self selectedItem]];
+  NSSavePanel *panel;
+  NSData *data;
+  NSError *error = nil;
+
+  if (service == nil)
+    {
+      NSBeep();
+      return;
+    }
+  data = [services postmanCollectionOfService:service error:&error];
+  if (data != nil)
+    {
+      panel = [NSSavePanel savePanel];
+      [panel setNameFieldStringValue:[[service name] stringByAppendingString:@".postman_collection.json"]];
+      if ([panel runModal] != NSModalResponseOK)
+        return;
+      if ([data writeToURL:[panel URL] options:NSDataWritingAtomic error:&error])
+        return;
+    }
+  [[NSAlert alertWithError:error] runModal];
+}
+
 - (BOOL)validateMenuItem:(NSMenuItem *)menuItem
 {
   SEL action = [menuItem action];
@@ -441,7 +492,7 @@ static NSString *const OASUCredentialsHeading = @"Credentials";
 
   if (sel_isEqual(action, @selector(newRequest:)))
     return [item isKindOfClass:[OASOperation class]];
-  if (sel_isEqual(action, @selector(openDescription:)))
+  if (sel_isEqual(action, @selector(openDescription:)) || sel_isEqual(action, @selector(exportToPostman:)))
     return [self serviceOfItem:item] != nil;
   if (sel_isEqual(action, @selector(editItem:)) || sel_isEqual(action, @selector(removeItem:)))
     return [item isKindOfClass:[OASUService class]] || [item isKindOfClass:[OASCredential class]];

@@ -1,5 +1,4 @@
-#import <Foundation/Foundation.h>
-#import <OASKit/OASKit.h>
+#import <OASKit/OASCalling.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -12,7 +11,7 @@ NS_ASSUME_NONNULL_BEGIN
  *
  * Values and the body are kept as typed; they are read as their schemas'
  * types when the request is made. */
-@interface OASURequestFile : NSObject <NSCopying>
+@interface OASRequestFile : NSObject <NSCopying>
 
 /* The file of data; an empty file is an empty request. Nil, and why, for
  * data that is not one. */

@@ -73,6 +73,9 @@ OASRuntime_LIBRARIES_DEPEND_UPON += -lgnutls -lcurl -ldispatch $(FND_LIBS) $(OBJ
 OASKit_NEEDS_GUI = no
 OASKit_OBJC_FILES = \
 	Source/OASKit/OASCalling.m \
+	Source/OASKit/OASCollection.m \
+	Source/OASKit/OASCollectionReaders.m \
+	Source/OASKit/OASDescribing.m \
 	Source/OASKit/OASDocument.m \
 	Source/OASKit/OASEditor.m \
 	Source/OASKit/OASGenerator.m \
@@ -82,7 +85,9 @@ OASKit_OBJC_FILES = \
 	Source/OASKit/OASModel.m \
 	Source/OASKit/OASNode.m \
 	Source/OASKit/OASObject.m \
+	Source/OASKit/OASPostmanWriter.m \
 	Source/OASKit/OASReader.m \
+	Source/OASKit/OASRequestFile.m \
 	Source/OASKit/OASValidator.m \
 	Source/OASKit/OASWriter.m \
 	Source/OASKit/OASYAMLParser.m
@@ -105,12 +110,14 @@ OASKit_HEADER_FILES = \
 	OASDocument.h \
 	OASEditor.h \
 	OASGenerator.h \
+	OASImport.h \
 	OASJournal.h \
 	OASKit.h \
 	OASMap.h \
 	OASModel.h \
 	OASObject.h \
 	OASProblem.h \
+	OASRequestFile.h \
 	OASValidator.h
 
 OASKit_HEADER_FILES_DIR = Source/OASKit/include/OASKit

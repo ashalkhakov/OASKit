@@ -10,8 +10,9 @@ when the app is built.
 | `OASKit` | The OpenAPI document as objects: paths, operations, parameters, JSON Schema 2020-12 schemas, security schemes, `$ref`s. Read from JSON or YAML once; written when asked. Its operations, called with values, become `OASRuntime` requests. |
 | `OASRuntime` | The library the generated code links: requests built from parameters in every OpenAPI style and a JSON, form or multipart body; `OASClient` sends them with a service's credentials, sends again what may be, and answers responses whose errors read `problem+json`; an observer sees every exchange. |
 | Credentials | Named, reusable credentials chosen per service, as n8n has them: API keys, Basic, Digest, Bearer, custom headers, OAuth 1.0a, OAuth 2 (authorization code with PKCE, client credentials, password, device code, implicit, refresh), OpenID Connect, client certificates, AWS Signature V4, signed JWTs. Secrets are kept in the Keychain (on GNUstep, a file only the user can read), never in the description or the project. |
+| Import, export | Postman collections and environments, Insomnia exports, HAR recordings and curl commands made into an OpenAPI 3.1 description, request files and credentials (`OASCollection`); a description and its requests written as a Postman collection. |
 | `oas-gen` | Generates, at build time, a model class per schema and a client class with a method per `operationId`; `oaskit.make` and an Xcode Run Script phase run it. |
-| API Workbench | The UDCode extension: the description's outline and inspector, services and credentials, requests built and sent from the editor (`.oasreq`), their answers, curl, the wire log. Its use: [docs/UDCODE.md](docs/UDCODE.md). |
+| API Workbench | The UDCode extension: the description's outline and inspector, services and credentials, requests built and sent from the editor (`.oasreq`), their answers, curl, the wire log, import and export. Its use: [docs/UDCODE.md](docs/UDCODE.md). |
 
 Design: [docs/DESIGN.md](docs/DESIGN.md).
 

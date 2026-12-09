@@ -5,7 +5,7 @@
 #import "OASFakeService.h"
 #import "OASUServices.h"
 #import "OASUDocument.h"
-#import "OASURequestFile.h"
+#import <OASKit/OASRequestFile.h>
 #import "OASUExtension.h"
 #import "OASUEditorViewController.h"
 #import "OASUInspectorViewController.h"
@@ -15,6 +15,7 @@
 #import "OASUServiceSheet.h"
 #import "OASUCredentialSheet.h"
 #import "OASUCredentialFieldRow.h"
+#import "OASUImportSheet.h"
 
 /* The window's side, as much of it as the extension asks of: its project
  * (a folder of the test's own, or none), its window, and what it was
@@ -160,6 +161,7 @@
   OASUBuilderViewController *builder = [[OASUBuilderViewController alloc] initWithServices:_services document:request];
   OASUInspectorViewController *inspector = [editor inspector];
   OASUServiceSheet *serviceSheet = [[OASUServiceSheet alloc] initWithService:nil services:_services];
+  OASUImportSheet *importSheet = [[OASUImportSheet alloc] initWithServices:_services];
   OASUCredentialSheet *credentialSheet = [[OASUCredentialSheet alloc] initWithCredential:nil secretStore:[[OASMemorySecretStore alloc] init]];
   NSWindow *window;
 
@@ -199,6 +201,21 @@
   XCTAssertEqual([[builder bodyView] delegate], (id)builder);
   XCTAssertTrue(sel_isEqual([[builder executeButton] action], @selector(execute:)));
 
+  XCTAssertNotNil([importSheet sheet]);
+  XCTAssertEqual([[importSheet tabView] numberOfTabViewItems], 2);
+  XCTAssertEqual([[importSheet tabView] delegate], (id)importSheet);
+  XCTAssertEqual([[importSheet fileField] delegate], (id)importSheet);
+  XCTAssertNotNil([importSheet environmentField]);
+  XCTAssertNotNil([importSheet choicePopup]);
+  XCTAssertNotNil([importSheet summaryLabel]);
+  XCTAssertEqual([[importSheet curlTextView] delegate], (id)importSheet);
+  XCTAssertNotNil([importSheet targetPopup]);
+  XCTAssertNotNil([importSheet nameField]);
+  XCTAssertNotNil([importSheet folderField]);
+  XCTAssertNotNil([importSheet projectCheckbox]);
+  XCTAssertNotNil([importSheet problemLabel]);
+  XCTAssertEqual([[[navigator addMenu] itemWithTitle:@"Import Requests…"] target], (id)navigator);
+  XCTAssertTrue(sel_isEqual([[[navigator itemMenu] itemWithTitle:@"Export to Postman…"] action], @selector(exportToPostman:)));
   XCTAssertNotNil([serviceSheet sheet]);
   XCTAssertNotNil([serviceSheet nameField]);
   XCTAssertNotNil([serviceSheet descriptionField]);
@@ -363,6 +380,122 @@
   XCTAssertEqualObjects([service credentialNames], @{ @"apiKey" : @"Pets key" });
 }
 
+#pragma mark Importing and exporting
+
+static NSString *const OASUTestCollection =
+  @"{\"info\": {\"name\": \"Shop\", \"schema\": \"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},"
+  @" \"auth\": {\"type\": \"bearer\", \"bearer\": [{\"key\": \"token\", \"value\": \"{{token}}\"}]},"
+  @" \"variable\": [{\"key\": \"base\", \"value\": \"https://shop.example.com/api\"}, {\"key\": \"token\", \"value\": \"s3cret\", \"type\": \"secret\"}],"
+  @" \"item\": [{\"name\": \"Orders\", \"item\": [{\"name\": \"Get order\", \"request\": {\"method\": \"GET\","
+  @" \"url\": {\"raw\": \"{{base}}/orders/:id\", \"variable\": [{\"key\": \"id\", \"value\": \"3\"}]}}}]}]}";
+
+- (OASUService *)importIntoProject:(OASUImportSheet *)sheet import:(OASImport **)import
+{
+  __block OASUService *done = nil;
+  __block OASImport *imported = nil;
+
+  [sheet beginSheetForWindow:nil done:^(OASUService *service, OASImport *what) {
+    done = service;
+    imported = what;
+  }];
+  [sheet import:nil];
+  if (import != NULL)
+    *import = imported;
+  return done;
+}
+
+- (void)testAnImportIsAServiceWithItsFilesAndCredentials
+{
+  NSString *shop = [_folder stringByAppendingPathComponent:@"Shop"];
+  OASUImportSheet *sheet;
+  OASUService *service;
+  OASCredential *credential;
+  OASMemorySecretStore *store = [[OASMemorySecretStore alloc] init];
+  NSString *request;
+
+  [_workbench setProject:[[UDProject alloc] initWithFolderURL:[NSURL fileURLWithPath:_folder isDirectory:YES]]];
+  _services = [[OASUServices alloc] initWithWorkbench:(id<UDWorkbench>)_workbench];
+  [_services setSecretStore:store];
+  XCTAssertTrue([OASUTestCollection writeToFile:[_folder stringByAppendingPathComponent:@"shop.json"] atomically:YES
+                                       encoding:NSUTF8StringEncoding error:NULL]);
+  sheet = [[OASUImportSheet alloc] initWithServices:_services];
+  XCTAssertNil([self importIntoProject:sheet import:NULL]);
+  XCTAssertEqualObjects([[sheet problemLabel] stringValue], @"Choose the file to import.");
+  [[sheet fileField] setStringValue:@"shop.json"];
+  [sheet readFile];
+  XCTAssertEqualObjects([[sheet nameField] stringValue], @"Shop");
+  XCTAssertEqualObjects([[sheet folderField] stringValue], @"Shop");
+  XCTAssertEqualObjects([[sheet summaryLabel] stringValue], @"Shop: 1 request.");
+  XCTAssertTrue([[sheet choicePopup] isHidden]);
+  service = [self importIntoProject:sheet import:NULL];
+  XCTAssertNotNil(service, @"%@", [[sheet problemLabel] stringValue]);
+  XCTAssertEqualObjects([service descriptionPath], @"Shop/Shop.yaml");
+  XCTAssertTrue([service inProject]);
+  XCTAssertEqual([_services serviceNamed:@"Shop"], service);
+  XCTAssertTrue([[NSString stringWithContentsOfFile:[shop stringByAppendingPathComponent:@"Shop.yaml"] encoding:NSUTF8StringEncoding error:NULL]
+                  containsString:@"/orders/{id}:"]);
+  request = [NSString stringWithContentsOfFile:[shop stringByAppendingPathComponent:@"Orders/Get order.oasreq"] encoding:NSUTF8StringEncoding error:NULL];
+  XCTAssertTrue([request containsString:@"\"getOrder\""], @"%@", request);
+  credential = [_services credentialNamed:[[service credentialNames] objectForKey:@"bearerAuth"]];
+  XCTAssertEqualObjects([credential name], @"Shop bearerAuth", @"%@", [service credentialNames]);
+  XCTAssertEqualObjects([[store secretsForAccount:[credential identifier]] objectForKey:@"token"], @"s3cret");
+  XCTAssertEqualObjects([[_services requestFilesOfService:service] valueForKey:@"path"], @[ @"Orders/Get order.oasreq" ]);
+
+  sheet = [[OASUImportSheet alloc] initWithServices:_services];
+  [[sheet fileField] setStringValue:@"shop.json"];
+  [sheet readFile];
+  XCTAssertNil([self importIntoProject:sheet import:NULL]);
+  XCTAssertEqualObjects([[sheet problemLabel] stringValue], @"There is a service named Shop already.");
+  [[sheet nameField] setStringValue:@"Shop 2"];
+  XCTAssertNil([self importIntoProject:sheet import:NULL]);
+  XCTAssertEqualObjects([[sheet problemLabel] stringValue], @"Shop/Orders/Get order.oasreq is there already: import into another folder.");
+  XCTAssertNil([_services serviceNamed:@"Shop 2"]);
+}
+
+- (void)testACurlCommandIsAddedToAService
+{
+  OASUService *service = [self petstore];
+  OASUImportSheet *sheet;
+  OASImport *import = nil;
+  OASMemorySecretStore *store = [[OASMemorySecretStore alloc] init];
+  NSString *text;
+
+  [_services setSecretStore:store];
+  sheet = [[OASUImportSheet alloc] initWithServices:_services];
+  [[sheet tabView] selectTabViewItemWithIdentifier:@"curl"];
+  [[sheet curlTextView] setString:@"curl --frobnicate https://pets.example.com/v1/pets/42"];
+  [[sheet targetPopup] selectItemWithTitle:@"Petstore"];
+  [sheet targetChosen:nil];
+  XCTAssertFalse([[sheet nameField] isEnabled]);
+  XCTAssertNil([self importIntoProject:sheet import:&import]);
+  XCTAssertTrue([[[sheet problemLabel] stringValue] containsString:@"--frobnicate"], @"%@", [[sheet problemLabel] stringValue]);
+  [[sheet curlTextView] setString:@"curl 'https://pets.example.com/v1/pets/42/photos?size=2' -H 'X-API-Key: k1'"];
+  XCTAssertEqual([self importIntoProject:sheet import:&import], service, @"%@", [[sheet problemLabel] stringValue]);
+  text = [NSString stringWithContentsOfURL:_description encoding:NSUTF8StringEncoding error:NULL];
+  XCTAssertTrue([text containsString:@"/pets/{petId}/photos:"], @"%@", text);
+  XCTAssertFalse([text containsString:@"k1"]);
+  XCTAssertEqualObjects([[[[import requests] firstObject] file] values], (@{ @"petId" : @"42", @"size" : @"2" }));
+  XCTAssertEqualObjects([[store secretsForAccount:[[_services credentialNamed:[[service credentialNames] objectForKey:@"apiKey"]] identifier]]
+                          objectForKey:@"key"], @"k1", @"%@", [service credentialNames]);
+}
+
+- (void)testAServiceIsExportedToPostman
+{
+  OASUService *service = [self petstore];
+  OASRequestFile *file = [OASRequestFile fileForOperation:[[_services descriptionOfService:service error:NULL] operationWithId:@"showPetById"]
+                                                  service:@"Petstore"];
+  NSData *data;
+  NSDictionary *collection;
+
+  [file setValues:@{ @"petId" : @"9" }];
+  XCTAssertTrue([[file text] writeToFile:[_folder stringByAppendingPathComponent:@"Show nine.oasreq"] atomically:YES encoding:NSUTF8StringEncoding error:NULL]);
+  data = [_services postmanCollectionOfService:service error:NULL];
+  collection = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+  XCTAssertEqualObjects([collection valueForKeyPath:@"info.name"], @"Petstore");
+  XCTAssertTrue([[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] containsString:@"\"Show nine\""]);
+  XCTAssertTrue([[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] containsString:@"https://pets.example.com/v1"]);
+}
+
 #pragma mark The description
 
 - (void)testTheDocumentIsItsModel
@@ -477,7 +610,7 @@
   }];
   OASUService *service = [self petstore];
   OASDocument *description = [_services descriptionOfService:service error:NULL];
-  OASURequestFile *file = [OASURequestFile fileForOperation:[description operationWithId:@"listPets"] service:[service name]];
+  OASRequestFile *file = [OASRequestFile fileForOperation:[description operationWithId:@"listPets"] service:[service name]];
   OASUBottomViewController *bottom = [[OASUBottomViewController alloc] initWithServices:_services];
   OASUExtension *extension = [[OASUExtension alloc] init];
   NSError *error = nil;
@@ -503,7 +636,7 @@
   [bottom showPane:OASUBottomWireLog];
   XCTAssertEqual([[bottom logTable] numberOfRows], 1);
 
-  file = [OASURequestFile fileForOperation:[description operationWithId:@"showPetById"] service:[service name]];
+  file = [OASRequestFile fileForOperation:[description operationWithId:@"showPetById"] service:[service name]];
   [file setValues:@{}];
   XCTAssertFalse([_services sendRequestFile:file title:@"showPetById" error:&error]);
   XCTAssertTrue([[error localizedDescription] containsString:@"petId"], @"%@", error);
@@ -513,7 +646,7 @@
 {
   OASUService *service = [self petstore];
   OASDocument *description = [_services descriptionOfService:service error:NULL];
-  OASURequestFile *file = [OASURequestFile fileForOperation:[description operationWithId:@"createPet"] service:[service name]];
+  OASRequestFile *file = [OASRequestFile fileForOperation:[description operationWithId:@"createPet"] service:[service name]];
   UDCodeDocument *document = [[UDCodeDocument alloc] initWithText:[file text] fileURL:nil languageMode:nil];
   OASUBuilderViewController *builder = [[OASUBuilderViewController alloc] initWithServices:_services document:document];
   NSString *text;

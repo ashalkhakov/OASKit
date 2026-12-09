@@ -1,6 +1,6 @@
 #import "OASUServices.h"
 #import "OASUDocument.h"
-#import "OASURequestFile.h"
+#import <OASKit/OASRequestFile.h>
 
 NSNotificationName const OASUServicesDidChangeNotification = @"OASUServicesDidChangeNotification";
 NSNotificationName const OASUExchangeLogDidChangeNotification = @"OASUExchangeLogDidChangeNotification";
@@ -182,6 +182,7 @@ static NSError *OASUServicesError(NSString *message)
   if ((self = [super init]) != nil)
     {
       _workbench = workbench;
+      _secretStore = [OASUServices secretStore];
       _exchanges = [NSMutableArray array];
       _sending = [NSMutableSet set];
       [self readKept];
@@ -225,7 +226,7 @@ static NSError *OASUServicesError(NSString *message)
 
       if (credential != nil)
         {
-          [credential setSecretStore:[OASUServices secretStore]];
+          [credential setSecretStore:_secretStore];
           [_credentials addObject:credential];
         }
     }
@@ -331,7 +332,7 @@ static NSError *OASUServicesError(NSString *message)
 {
   NSUInteger i;
 
-  [credential setSecretStore:[OASUServices secretStore]];
+  [credential setSecretStore:_secretStore];
   for (i = 0; i < [_credentials count]; i++)
     if ([[_credentials[i] identifier] isEqualToString:[credential identifier]])
       break;
@@ -387,6 +388,181 @@ static NSError *OASUServicesError(NSString *message)
   return data ? [OASDocument documentWithData:data error:error] : nil;
 }
 
+#pragma mark Importing and exporting
+
+- (NSURL *)folderURLOfPath:(NSString *)path
+{
+  NSURL *project = [[_workbench project] folderURL];
+
+  if ([path isAbsolutePath] || [path hasPrefix:@"~"] || project == nil)
+    return [NSURL fileURLWithPath:[path stringByExpandingTildeInPath] isDirectory:YES];
+  return [project URLByAppendingPathComponent:path isDirectory:YES];
+}
+
+/* The path a service keeps for a file: from the project's folder when it
+ * is in it, else absolute. */
+- (NSString *)keptPathOfURL:(NSURL *)url
+{
+  NSString *path = [[url URLByStandardizingPath] path];
+  NSString *project = [[[[_workbench project] folderURL] URLByStandardizingPath] path];
+
+  if (project != nil && [path hasPrefix:[project stringByAppendingString:@"/"]])
+    return [path substringFromIndex:[project length] + 1];
+  return path;
+}
+
+- (NSString *)unusedCredentialName:(NSString *)name
+{
+  NSString *candidate = name;
+  NSUInteger n = 2;
+
+  while ([self credentialNamed:candidate] != nil)
+    candidate = [NSString stringWithFormat:@"%@ %lu", name, (unsigned long)n++];
+  return candidate;
+}
+
+- (OASUService *)addServiceNamed:(NSString *)name import:(OASImport *)import folder:(NSString *)folder
+                       inProject:(BOOL)inProject error:(NSError **)error
+{
+  NSFileManager *files = [NSFileManager defaultManager];
+  NSURL *folderURL = [self folderURLOfPath:folder];
+  NSURL *descriptionURL = [folderURL URLByAppendingPathComponent:[name stringByAppendingPathExtension:
+                                                                   [[import document] format] == OASFormatJSON ? @"json" : @"yaml"]];
+  NSMutableArray<NSURL *> *targets = [NSMutableArray arrayWithObject:descriptionURL];
+  NSMutableDictionary *credentialNames = [NSMutableDictionary dictionary];
+  OASUService *service;
+  NSUInteger i;
+
+  if ([self serviceNamed:name] != nil)
+    {
+      if (error != NULL)
+        *error = OASUServicesError([NSString stringWithFormat:@"There is a service named %@ already.", name]);
+      return nil;
+    }
+  for (OASNamedRequest *request in [import requests])
+    [targets addObject:[folderURL URLByAppendingPathComponent:[request path]]];
+  for (NSURL *target in targets)
+    if ([files fileExistsAtPath:[target path]])
+      {
+        if (error != NULL)
+          *error = OASUServicesError([NSString stringWithFormat:@"%@ is there already: import into another folder.", [self keptPathOfURL:target]]);
+        return nil;
+      }
+  for (i = 0; i < [targets count]; i++)
+    {
+      NSURL *target = [targets objectAtIndex:i];
+      NSData *data = i == 0 ? [[import document] data]
+                            : [[[[[import requests] objectAtIndex:i - 1] file] text] dataUsingEncoding:NSUTF8StringEncoding];
+
+      if (![files createDirectoryAtURL:[target URLByDeletingLastPathComponent] withIntermediateDirectories:YES attributes:nil error:error]
+          || ![data writeToURL:target options:NSDataWritingAtomic error:error])
+        {
+          for (NSUInteger j = 0; j < i; j++)
+            [files removeItemAtURL:[targets objectAtIndex:j] error:NULL];
+          return nil;
+        }
+    }
+  for (NSString *scheme in [[[import credentials] allKeys] sortedArrayUsingSelector:@selector(compare:)])
+    {
+      OASCredential *credential = [[import credentials] objectForKey:scheme];
+
+      [credential setName:[self unusedCredentialName:[credential name]]];
+      [credential moveSecretsToStore:_secretStore];
+      [self addCredential:credential];
+      [credentialNames setObject:[credential name] forKey:scheme];
+    }
+  service = [OASUService serviceNamed:name description:[self keptPathOfURL:descriptionURL] baseURL:nil inProject:inProject];
+  [service setCredentialNames:credentialNames];
+  [self addService:service];
+  return service;
+}
+
+- (OASImport *)addCollection:(OASCollection *)collection toService:(OASUService *)service error:(NSError **)error
+{
+  NSURL *URL = [self descriptionURLOfService:service];
+  OASUDocument *open = [OASUDocument openDocumentAtURL:URL];
+  OASDocument *current = [self descriptionOfService:service error:error], *trial;
+  NSURL *baseURL = [service baseURL] ?: [[[current servers] firstObject] URLWithVariables:nil];
+  NSMutableDictionary *credentialNames = [[service credentialNames] mutableCopy];
+  __block OASImport *import = nil;
+  __block NSError *failure = nil;
+
+  if (current == nil)
+    return nil;
+  trial = [OASDocument documentWithText:[current text] format:[current format] error:error];
+  if (trial == nil || [collection importIntoDocument:trial baseURL:baseURL service:[service name] error:error] == nil)
+    return nil;
+  if (open != nil)
+    [[open editor] change:@"Add Request" block:^{
+      import = [collection importIntoDocument:[open document] baseURL:baseURL service:[service name] error:&failure];
+    }];
+  else
+    {
+      import = [collection importIntoDocument:current baseURL:baseURL service:[service name] error:&failure];
+      if (import != nil && ![[current data] writeToURL:URL options:NSDataWritingAtomic error:&failure])
+        import = nil;
+    }
+  if (import == nil)
+    {
+      if (error != NULL)
+        *error = failure;
+      return nil;
+    }
+  for (NSString *scheme in [[[import credentials] allKeys] sortedArrayUsingSelector:@selector(compare:)])
+    {
+      OASCredential *credential = [[import credentials] objectForKey:scheme];
+
+      if ([self credentialNamed:[credentialNames objectForKey:scheme] ?: @""] != nil)
+        continue;
+      [credential setName:[self unusedCredentialName:[credential name]]];
+      [credential moveSecretsToStore:_secretStore];
+      [self addCredential:credential];
+      [credentialNames setObject:[credential name] forKey:scheme];
+    }
+  if (![credentialNames isEqualToDictionary:[service credentialNames]])
+    {
+      [service setCredentialNames:credentialNames];
+      [self addService:service];
+    }
+  return import;
+}
+
+- (NSArray<OASNamedRequest *> *)requestFilesOfService:(OASUService *)service
+{
+  NSURL *folder = [[self descriptionURLOfService:service] URLByDeletingLastPathComponent];
+  NSString *root = [[folder URLByStandardizingPath] path];
+  NSDirectoryEnumerator *walk = [[NSFileManager defaultManager] enumeratorAtURL:folder includingPropertiesForKeys:nil
+                                                                       options:NSDirectoryEnumerationSkipsHiddenFiles errorHandler:nil];
+  NSMutableArray *requests = [NSMutableArray array];
+
+  for (NSURL *url in walk)
+    {
+      OASRequestFile *file;
+      OASNamedRequest *named;
+      NSString *path;
+
+      if (![[[url pathExtension] lowercaseString] isEqualToString:@"oasreq"])
+        continue;
+      file = [OASRequestFile fileWithData:[NSData dataWithContentsOfURL:url] ?: [NSData data] error:NULL];
+      if (file == nil || ![[file serviceName] isEqualToString:[service name]])
+        continue;
+      path = [[url URLByStandardizingPath] path];
+      named = [[OASNamedRequest alloc] init];
+      [named setPath:[path hasPrefix:[root stringByAppendingString:@"/"]] ? [path substringFromIndex:[root length] + 1] : [path lastPathComponent]];
+      [named setFile:file];
+      [requests addObject:named];
+    }
+  [requests sortUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:@"path" ascending:YES] ]];
+  return requests;
+}
+
+- (NSData *)postmanCollectionOfService:(OASUService *)service error:(NSError **)error
+{
+  OASDocument *document = [self descriptionOfService:service error:error];
+
+  return document ? [document postmanCollectionNamed:[service name] baseURL:[service baseURL] requests:[self requestFilesOfService:service]] : nil;
+}
+
 - (OASClient *)clientOfService:(OASUService *)service error:(NSError **)error
 {
   OASDocument *document = [self descriptionOfService:service error:error];
@@ -423,7 +599,7 @@ static NSError *OASUServicesError(NSString *message)
 
 /* The file's service, client and request; nil, and why, when one is not
  * there. */
-- (OASRequest *)requestOfFile:(OASURequestFile *)file service:(OASUService **)service client:(OASClient **)client
+- (OASRequest *)requestOfFile:(OASRequestFile *)file service:(OASUService **)service client:(OASClient **)client
                         error:(NSError **)error
 {
   OASUService *named = [file serviceName] ? [self serviceNamed:[file serviceName]] : nil;
@@ -442,7 +618,7 @@ static NSError *OASUServicesError(NSString *message)
   return *client ? [file requestIn:document error:error] : nil;
 }
 
-- (NSURLRequest *)URLRequestOfFile:(OASURequestFile *)file error:(NSError **)error
+- (NSURLRequest *)URLRequestOfFile:(OASRequestFile *)file error:(NSError **)error
 {
   OASUService *service = nil;
   OASClient *client = nil;
@@ -451,7 +627,7 @@ static NSError *OASUServicesError(NSString *message)
   return request ? [client URLRequestFor:request identity:NULL error:error] : nil;
 }
 
-- (BOOL)sendRequestFile:(OASURequestFile *)file title:(NSString *)title error:(NSError **)error
+- (BOOL)sendRequestFile:(OASRequestFile *)file title:(NSString *)title error:(NSError **)error
 {
   OASUService *service = nil;
   OASClient *client = nil;

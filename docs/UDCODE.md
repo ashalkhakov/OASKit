@@ -128,6 +128,56 @@ credentials its security asks for. **Show curl** opens the request as a curl
 command in a new tab; **Copy curl** copies it. The file's text is JSON, so
 the request can be kept in the project, and changed in its text tab too.
 
+## Importing and exporting
+
+**Import Requests…** (under **+**, or a right click) makes a service of
+another tool's requests:
+
+- a **Postman** collection (v2.0 or v2.1), with a Postman **environment**
+  file when its variables are there;
+- an **Insomnia** export (v4), with one of its environments;
+- a **HAR** file, a browser's recording (the network tab's Save all as
+  HAR): its fetch and XHR requests to the host chosen;
+- a **curl** command, pasted (a browser's Copy as cURL makes one).
+
+The import writes an OpenAPI 3.1 description and a request file for each
+request to the folder named, and adds the service:
+
+- Folders are tags. Each method and path is an operation, named after its
+  request. A path's `:name` segments, and `{{name}}` segments whose value is
+  an id, are path parameters. In a recording, numeric and UUID segments are
+  path parameters too.
+- The query, headers and cookies are parameters, their values examples.
+  `Content-Type` gives the body's media type. `Accept` is left out.
+  Bodies' and answers' schemas are made from their examples.
+- Each way of signing in is a security scheme with a credential. A
+  variable kept secret in a header, query or cookie value is an API key
+  scheme. Secrets go to the credential store, never to a file. In a
+  recording, a cookie whose name is a session's (sid, session, token, auth…)
+  is an API key in a cookie.
+- The server most requests go to is the description's. A request to another
+  server gets that server on its operation.
+
+What cannot be imported stops the import with the reason, and nothing is
+written. That covers a variable no variable or environment gives, a
+Postman `{{$dynamic}}` variable, an Insomnia template tag, a file sent as
+the body or in a form, and a way of signing in that API Workbench has no
+scheme for. Pre-request and test scripts are not imported.
+
+A curl command can also be added to a service there is. Its request is
+matched to the description's operations, and a `{name}` segment matches
+any value. What does not match is added to the description, in its editor
+as one undoable step if it is open. A header, query or cookie value named by
+one of the service's API key schemes is that scheme's credential. The
+request opens in a new builder.
+
+**Export to Postman…** on a service saves it as a Postman v2.1 collection,
+with a folder per tag and an item per request file of the service under
+the description's folder. If there are none, it makes one item per
+operation. The base URL is the `baseUrl` variable. Each security scheme is
+written as Postman's way of signing in, with its secrets as empty variables
+to fill in.
+
 ## Answers
 
 The bottom area's API segment has two panes:

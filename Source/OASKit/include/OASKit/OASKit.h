@@ -9,3 +9,5 @@
 #import <OASKit/OASValidator.h>
 #import <OASKit/OASCalling.h>
 #import <OASKit/OASGenerator.h>
+#import <OASKit/OASRequestFile.h>
+#import <OASKit/OASImport.h>

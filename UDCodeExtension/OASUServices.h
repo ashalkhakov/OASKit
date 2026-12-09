@@ -4,7 +4,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class OASURequestFile;
+@class OASRequestFile;
 
 /* Posted when a service or a credential is added, changed or removed;
  * object: the OASUServices. */
@@ -77,6 +77,8 @@ FOUNDATION_EXPORT NSString *const OASUAnswerKey;
 
 /* Where credentials' secrets are kept: UDCode's credential store. */
 + (id<OASSecretStoring>)secretStore;
+/* Where its credentials' secrets are kept: the class's store unless set. */
+@property (nonatomic, strong) id<OASSecretStoring> secretStore;
 
 /* The project's first, then the user's. */
 @property (nonatomic, readonly, copy) NSArray<OASUService *> *services;
@@ -107,16 +109,35 @@ FOUNDATION_EXPORT NSString *const OASUAnswerKey;
 
 /* The file's request, titled, sent to its service; NO, and why, when it
  * cannot be made. Its answer is told by OASUAnswerNotification. */
-- (BOOL)sendRequestFile:(OASURequestFile *)file title:(NSString *)title error:(NSError **)error;
+- (BOOL)sendRequestFile:(OASRequestFile *)file title:(NSString *)title error:(NSError **)error;
 /* The request as it would be sent: the service's URL, headers and
  * credentials. Nil, and why, when it cannot be made. */
-- (nullable NSURLRequest *)URLRequestOfFile:(OASURequestFile *)file error:(NSError **)error;
+- (nullable NSURLRequest *)URLRequestOfFile:(OASRequestFile *)file error:(NSError **)error;
 
 /* The credential signed in for one of the service's schemes (the scopes its
  * operations ask for); the delegate shows what signing in asks of the
  * user. Done on the main thread. */
 - (void)signIn:(OASCredential *)credential service:(OASUService *)service scheme:(NSString *)scheme
       delegate:(nullable id<OASSignInDelegate>)delegate done:(void (^)(NSError *_Nullable error))done;
+
+/* A service made of an import: its description and request files written
+ * to the folder (in the project, or absolute), its credentials kept, their
+ * secrets in the secret store. Nil, and why, when the name is taken or a
+ * file is there already; nothing is written then. */
+- (nullable OASUService *)addServiceNamed:(NSString *)name import:(OASImport *)import folder:(NSString *)folder
+                                inProject:(BOOL)inProject error:(NSError **)error;
+/* A collection's requests (a curl command's) added to a service: the
+ * operations its description lacks added to it (in its editor when it is
+ * open, as one step), a credential for each of its schemes that has none.
+ * Nil, and why, when the description does not read or the requests cannot
+ * be described; the description is unchanged then. */
+- (nullable OASImport *)addCollection:(OASCollection *)collection toService:(OASUService *)service error:(NSError **)error;
+/* Its request files: the .oasreq files under its description's folder
+ * that name it, their paths from there. */
+- (NSArray<OASNamedRequest *> *)requestFilesOfService:(OASUService *)service;
+/* It as a Postman collection: its description, its request files, its
+ * base URL; no secret. Nil, and why, when its description does not read. */
+- (nullable NSData *)postmanCollectionOfService:(OASUService *)service error:(NSError **)error;
 
 /* Every exchange with the services, newest first. */
 @property (nonatomic, readonly, copy) NSArray<OASExchange *> *exchanges;

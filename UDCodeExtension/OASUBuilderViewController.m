@@ -1,6 +1,6 @@
 #import "OASUBuilderViewController.h"
 #import "OASUServices.h"
-#import "OASURequestFile.h"
+#import <OASKit/OASRequestFile.h>
 #import <UDCodeKit/UDCodeDocument.h>
 #import <UDPieceTable/UDTextModel.h>
 
@@ -16,7 +16,7 @@
 
 @implementation OASUBuilderViewController
 {
-  OASURequestFile *_file;
+  OASRequestFile *_file;
   /* The service's description, and the operation's parameters. */
   OASDocument *_description;
   NSArray<OASParameter *> *_parameters;
@@ -57,7 +57,7 @@
   [self show];
 }
 
-- (OASURequestFile *)file
+- (OASRequestFile *)file
 {
   return [_file copy];
 }
@@ -67,9 +67,9 @@
 - (void)read
 {
   NSData *data = [[[_document textModel] getValue] dataUsingEncoding:NSUTF8StringEncoding];
-  OASURequestFile *file = [OASURequestFile fileWithData:data ?: [NSData data] error:NULL];
+  OASRequestFile *file = [OASRequestFile fileWithData:data ?: [NSData data] error:NULL];
 
-  _file = file ?: [OASURequestFile fileWithData:[NSData data] error:NULL];
+  _file = file ?: [OASRequestFile fileWithData:[NSData data] error:NULL];
   [self readDescription];
   [self show];
 }
@@ -273,7 +273,7 @@
 
   if (![operation isKindOfClass:[OASOperation class]] || operation == [_file operationIn:_description])
     return;
-  _file = [OASURequestFile fileForOperation:operation service:[_file serviceName]];
+  _file = [OASRequestFile fileForOperation:operation service:[_file serviceName]];
   [self readDescription];
   [self write];
   [self show];

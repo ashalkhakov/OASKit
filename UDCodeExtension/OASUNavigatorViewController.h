@@ -39,6 +39,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (IBAction)newRequest:(nullable id)sender;
 - (IBAction)openDescription:(nullable id)sender;
 - (IBAction)signIn:(nullable id)sender;
+/* Requests imported from another tool's file or a curl command. */
+- (IBAction)importRequests:(nullable id)sender;
+/* The chosen service saved as a Postman collection. */
+- (IBAction)exportToPostman:(nullable id)sender;
 
 @end
 

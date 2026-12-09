@@ -831,4 +831,20 @@ static NSString *OASJSONString(NSString *s)
   return emitter->out;
 }
 
++ (NSString *)JSONTextOfValue:(id)value
+{
+  OASEmitter *emitter = [[OASEmitter alloc] init];
+
+  emitter->out = [NSMutableString string];
+  emitter->text = @"";
+  emitter->newline = @"\n";
+  emitter->unit = 2;
+  @synchronized ([OASWriter class])
+    {
+      emitter->pass = ++OASWriterPass;
+    }
+  [emitter jsonDocument:[OASNode nodeWithValue:value]];
+  return emitter->out;
+}
+
 @end

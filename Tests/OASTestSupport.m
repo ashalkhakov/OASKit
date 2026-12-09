@@ -3,7 +3,8 @@
 NSString *OASFixtureText(id test, NSString *name)
 {
   NSBundle *bundle = [NSBundle bundleForClass:[test class]];
-  NSString *path = [bundle pathForResource:name ofType:nil inDirectory:@"Fixtures"];
+  NSString *folder = [@"Fixtures" stringByAppendingPathComponent:[name stringByDeletingLastPathComponent]];
+  NSString *path = [bundle pathForResource:[name lastPathComponent] ofType:nil inDirectory:folder];
   NSData *data = path ? [NSData dataWithContentsOfFile:path] : nil;
 
   NSCAssert(data != nil, @"no fixture %@ in %@", name, [bundle resourcePath]);
