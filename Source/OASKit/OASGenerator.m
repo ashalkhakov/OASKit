@@ -160,7 +160,7 @@ static NSString *const OASReserved =
   @"volatile while bool BOOL YES NO nil Nil NULL in out inout bycopy byref oneway additionalProperties JSONObject ";
 
 /* The generated methods' own variables, which a parameter's name would hide. */
-static NSString *const OASMethodVariables = @" body completion error failure json request response result ";
+static NSString *const OASMethodVariables = @" action body completion error failure json request response result target ";
 
 @implementation OASGenerator
 {
@@ -805,9 +805,9 @@ static NSString *OASChosenMediaType(OASMap *content)
   NSString *method = [self methodNameOf:operation];
   NSString *base = OASCapitalized(method ?: @"");
   NSMutableArray *parameters = [NSMutableArray array];
-  NSMutableSet *used = [NSMutableSet setWithObjects:@"completion", @"error", nil];
+  NSMutableSet *used = [NSMutableSet setWithObjects:@"action", @"completion", @"error", @"target", nil];
   OASGenParameter *body = nil;
-  NSString *bodyType = nil, *responseType = nil, *resultDeclaration, *decode, *requestSignature, *summary, *completionType;
+  NSString *bodyType = nil, *responseType = nil, *resultDeclaration, *decode, *requestSignature, *summary, *completionType, *targetSignature;
   OASRequestBody *requestBody = [operation requestBody] ? [_document resolve:[operation requestBody]] : nil;
   OASGenType *result = nil;
   NSMutableString *build = [NSMutableString string];
@@ -907,10 +907,12 @@ static NSString *OASChosenMediaType(OASMap *content)
   completionType = [NSString stringWithFormat:@"void (^)(%@%@result, OASHTTPResponse *_Nullable response, NSError *_Nullable error)",
                              resultDeclaration, [resultDeclaration hasSuffix:@"*"] ? @"_Nullable " : @" _Nullable "];
   requestSignature = [self signatureOf:parameters body:body last:@"error" lastType:@"NSError **"];
+  targetSignature = [[self signatureOf:parameters body:body last:@"target" lastType:@"id"] stringByAppendingString:@" action:(SEL)action"];
   [_methodsHeader appendString:OASComment([NSString stringWithFormat:@"%@ %@%@", [[operation method] uppercaseString], [operation path],
                                                     summary ? [@": " stringByAppendingString:summary] : @""], @"")];
   [_methodsHeader appendFormat:@"- (void)%@%@;\n", method,
                                [self signatureOf:parameters body:body last:@"completion" lastType:completionType]];
+  [_methodsHeader appendFormat:@"- (void)%@%@;\n", method, targetSignature];
   [_methodsHeader appendFormat:@"- (nullable %@)%@%@;\n", resultDeclaration, method, requestSignature];
   [_methodsHeader appendFormat:@"- (nullable OASRequest *)%@Request%@;\n\n", method, requestSignature];
 
@@ -978,6 +980,12 @@ static NSString *OASChosenMediaType(OASMap *content)
                       @"        completion(nil, nil, error);\n      });\n      return;\n    }\n"];
   [build appendFormat:@"  [_client send:request decode:%@ done:^(id result, OASHTTPResponse *response, NSError *failure) {\n"
                       @"    completion(result, response, failure);\n  }];\n}\n\n", decode];
+
+  [build appendFormat:@"- (void)%@%@\n{\n", method, targetSignature];
+  [build appendFormat:@"  NSError *error = nil;\n  OASRequest *request = [self %@Request%@];\n\n", method,
+                      [self argumentsOf:parameters body:body last:@"error" value:@"&error"]];
+  [build appendFormat:@"  if (request == nil)\n    {\n      [_client sendResult:nil error:error toTarget:target action:action];\n      return;\n    }\n"
+                      @"  [_client send:request decode:%@ target:target action:action];\n}\n\n", decode];
   [_methodsBody appendString:build];
 }
 

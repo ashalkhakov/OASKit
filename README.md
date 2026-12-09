@@ -46,6 +46,7 @@ PSPetstoreClient *store = [[PSPetstoreClient alloc] initWithBaseURL:nil];   // t
 [store.service setCredential:key forScheme:@"apiKey"];
 NSArray<PSPet *> *pets = [store listPetsWithLimit:@10 error:&error];
 [store showPetByIdWithPetId:@"7" completion:^(PSPet *pet, OASHTTPResponse *response, NSError *error) { … }];
+[store showPetByIdWithPetId:@"7" target:self action:@selector(petDidLoad:error:)];   // on the main thread
 OASRequest *request = [store createPetRequestWithBody:pet error:&error];   // built, not sent
 ```
 
