@@ -25,6 +25,9 @@ OASKIT_EXPORT NSString *const OASEditorObjectsKey;
  * within another is part of it. */
 - (void)change:(NSString *)actionName block:(void (NS_NOESCAPE ^)(void))block;
 
+/* How many changes, undos and redos it has made: a document is edited
+ * since it was saved when this has moved. */
+@property (nonatomic, readonly) NSUInteger version;
 /* What is wrong with the description now: what could not be read, and
  * what the validator finds. */
 - (NSArray<OASProblem *> *)problems;

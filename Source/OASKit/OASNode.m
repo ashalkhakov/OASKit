@@ -127,7 +127,7 @@
   BOOL _clean;
 }
 
-- (instancetype)initWithKind:(OASNodeKind)kind
+- (instancetype)initWithNodeKind:(OASNodeKind)kind
 {
   if ((self = [super init]) != nil)
     {
@@ -144,7 +144,7 @@
 
 + (instancetype)scalarWithText:(NSString *)text type:(OASScalarType)type
 {
-  OASNode *node = [[self alloc] initWithKind:OASNodeScalar];
+  OASNode *node = [[self alloc] initWithNodeKind:OASNodeScalar];
 
   node->_text = [text copy];
   node->_scalarType = type;
@@ -153,12 +153,12 @@
 
 + (instancetype)mapping
 {
-  return [[self alloc] initWithKind:OASNodeMapping];
+  return [[self alloc] initWithNodeKind:OASNodeMapping];
 }
 
 + (instancetype)sequence
 {
-  return [[self alloc] initWithKind:OASNodeSequence];
+  return [[self alloc] initWithNodeKind:OASNodeSequence];
 }
 
 BOOL OASNumberIsBool(id number)
@@ -365,7 +365,7 @@ static long long OASIntegerValue(NSString *text)
 
 - (OASNode *)deepCopyFromAlias
 {
-  OASNode *copy = [[OASNode alloc] initWithKind:_kind];
+  OASNode *copy = [[OASNode alloc] initWithNodeKind:_kind];
   NSMutableArray *entries = [NSMutableArray array];
 
   copy->_text = _text;

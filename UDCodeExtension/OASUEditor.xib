@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.Cocoa.XIB" version="3.0" toolsVersion="24127" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" useAutolayout="NO" customObjectInstantitationMethod="direct">
+    <dependencies>
+        <deployment identifier="macosx"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="24127"/>
+    </dependencies>
+    <objects>
+        <customObject id="-2" userLabel="File's Owner" customClass="OASUEditorViewController">
+            <connections>
+                <outlet property="view" destination="ED-root" id="ED-root-o-view"/>
+                <outlet property="outlineView" destination="ED-outline" id="ED-outline-o-outlineView"/>
+                <outlet property="elementMenu" destination="ED-menu" id="ED-menu-o-elementMenu"/>
+                <outlet property="addMenu" destination="ED-add-menu" id="ED-add-menu-o-addMenu"/>
+            </connections>
+        </customObject>
+        <customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
+        <customObject id="-3" userLabel="Application" customClass="NSObject"/>
+        <customView id="ED-root" customClass="OASUEditorView" userLabel="Description">
+            <rect key="frame" x="0" y="0" width="640" height="420"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+            <subviews>
+                <scrollView borderType="none" autohidesScrollers="YES" horizontalLineScroll="20" horizontalPageScroll="10" verticalLineScroll="20" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="ED-outline-scroll">
+                    <rect key="frame" x="0" y="0" width="640" height="420"/>
+                    <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                    <clipView key="contentView" id="ED-outline-clip">
+                        <rect key="frame" x="0" y="23" width="640" height="397"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <outlineView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="NO" autosaveColumns="NO" rowHeight="18" rowSizeStyle="small" headerView="ED-outline-header" indentationPerLevel="13" outlineTableColumn="ED-c-label" autoresizesOutlineColumn="YES" id="ED-outline">
+                                <rect key="frame" x="0" y="0" width="640" height="397"/>
+                                <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                <size key="intercellSpacing" width="3" height="2"/>
+                                <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                <color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
+                                <tableColumns>
+                                    <tableColumn identifier="label" width="280" minWidth="30" maxWidth="3000" id="ED-c-label">
+                                        <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" title="Element">
+                                            <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
+                                            <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+                                        </tableHeaderCell>
+                                        <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="YES" title="Text Cell" id="ED-c-label-cell">
+                                            <font key="font" metaFont="smallSystem"/>
+                                            <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                            <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                        </textFieldCell>
+                                        <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
+                                    </tableColumn>
+                                    <tableColumn identifier="kind" editable="NO" width="120" minWidth="30" maxWidth="3000" id="ED-c-kind">
+                                        <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" title="Kind">
+                                            <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
+                                            <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+                                        </tableHeaderCell>
+                                        <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="NO" title="Text Cell" id="ED-c-kind-cell">
+                                            <font key="font" metaFont="smallSystem"/>
+                                            <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                            <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                        </textFieldCell>
+                                        <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
+                                    </tableColumn>
+                                    <tableColumn identifier="summary" editable="NO" width="220" minWidth="30" maxWidth="3000" id="ED-c-summary">
+                                        <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" title="Summary">
+                                            <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
+                                            <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+                                        </tableHeaderCell>
+                                        <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="NO" title="Text Cell" id="ED-c-summary-cell">
+                                            <font key="font" metaFont="smallSystem"/>
+                                            <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                            <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                        </textFieldCell>
+                                        <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
+                                    </tableColumn>
+                                </tableColumns>
+                                <connections>
+                                    <outlet property="dataSource" destination="-2" id="ED-outline-ds"/>
+                                    <outlet property="delegate" destination="-2" id="ED-outline-dg"/>
+                                    <outlet property="menu" destination="ED-menu" id="ED-outline-menu"/>
+                                </connections>
+                            </outlineView>
+                        </subviews>
+                    </clipView>
+                    <scroller key="horizontalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="YES" id="ED-outline-sh">
+                        <rect key="frame" x="-100" y="-100" width="100" height="15"/>
+                        <autoresizingMask key="autoresizingMask"/>
+                    </scroller>
+                    <scroller key="verticalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="NO" id="ED-outline-sv">
+                        <rect key="frame" x="-100" y="-100" width="15" height="100"/>
+                        <autoresizingMask key="autoresizingMask"/>
+                    </scroller>
+                    <tableHeaderView key="headerView" id="ED-outline-header">
+                        <rect key="frame" x="0" y="0" width="640" height="23"/>
+                        <autoresizingMask key="autoresizingMask"/>
+                    </tableHeaderView>
+                </scrollView>
+            </subviews>
+            <connections>
+                <outlet property="controller" destination="-2" id="ED-root-controller"/>
+            </connections>
+        </customView>
+        <menu title="Element" id="ED-menu">
+            <items>
+                <menuItem title="Add" id="ED-m-add">
+                    <menu key="submenu" title="Add" id="ED-add-menu">
+                        <items/>
+                    </menu>
+                </menuItem>
+                <menuItem isSeparatorItem="YES" id="ED-menu-sep1"/>
+                <menuItem title="Rename" id="ED-m-rename">
+                    <connections>
+                        <action selector="renameElement:" target="-2" id="ED-m-rename-a"/>
+                    </connections>
+                </menuItem>
+                <menuItem title="Remove" id="ED-m-remove">
+                    <connections>
+                        <action selector="removeElement:" target="-2" id="ED-m-remove-a"/>
+                    </connections>
+                </menuItem>
+                <menuItem isSeparatorItem="YES" id="ED-menu-sep4"/>
+                <menuItem title="New Request" id="ED-m-request">
+                    <connections>
+                        <action selector="newRequest:" target="-2" id="ED-m-request-a"/>
+                    </connections>
+                </menuItem>
+                <menuItem title="Show as Text" id="ED-m-text">
+                    <connections>
+                        <action selector="showAsText:" target="-2" id="ED-m-text-a"/>
+                    </connections>
+                </menuItem>
+            </items>
+        </menu>
+    </objects>
+</document>

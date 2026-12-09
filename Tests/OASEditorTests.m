@@ -124,4 +124,73 @@
   XCTAssertEqualObjects([[[_changes lastObject] userInfo] objectForKey:OASEditorObjectsKey], @[ list ]);
 }
 
+- (void)testAnObjectRemovesItselfFromItsOwner
+{
+  [self checkStep:^(OASDocument *document) {
+    OASSchema *pet = [[[document components] schemas] objectForKey:@"Pet"];
+
+    XCTAssertEqualObjects([[pet fieldInOwner] name], @"schemas");
+    XCTAssertEqualObjects([pet keyInOwner], @"Pet");
+    XCTAssertTrue([pet isRemovable]);
+    [[[pet properties] objectForKey:@"tag"] remove];
+    XCTAssertEqualObjects([[pet properties] keys], (@[ @"id", @"name" ]));
+  } fixture:@"petstore.yaml"];
+  [self checkStep:^(OASDocument *document) {
+    OASPathItem *item = [document pathItemForPath:@"/pets/{petId}"];
+
+    [[[item parameters] firstObject] remove];
+    XCTAssertNil([item parameters]);
+  } fixture:@"petstore.yaml"];
+  [self checkStep:^(OASDocument *document) {
+    [[document info] remove];
+    XCTAssertNil([document info]);
+  } fixture:@"petstore.yaml"];
+  XCTAssertFalse([OASFixtureDocument(self, @"petstore.yaml") isRemovable]);
+}
+
+- (void)testAnEntryIsRenamedInItsPlace
+{
+  [self checkStep:^(OASDocument *document) {
+    OASSchema *pet = [[[document components] schemas] objectForKey:@"Pet"];
+
+    XCTAssertTrue([[[pet properties] objectForKey:@"tag"] renameTo:@"label"]);
+    XCTAssertEqualObjects([[pet properties] keys], (@[ @"id", @"name", @"label" ]));
+    XCTAssertFalse([[[pet properties] objectForKey:@"id"] renameTo:@"name"]);
+    XCTAssertFalse([[document info] renameTo:@"about"]);
+  } fixture:@"petstore.yaml"];
+  [self checkStep:^(OASDocument *document) {
+    XCTAssertTrue([[[[document components] schemas] objectForKey:@"Pet"] renameTo:@"Animal"]);
+    XCTAssertEqualObjects([[[[document components] schemas] objectForKey:@"Pets"] valueForKeyPath:@"items.ref"],
+                          @"#/components/schemas/Animal");
+  } fixture:@"petstore.yaml"];
+  [self checkStep:^(OASDocument *document) {
+    XCTAssertTrue([[document pathItemForPath:@"/pets"] renameTo:@"/animals"]);
+    XCTAssertNotNil([document pathItemForPath:@"/animals"]);
+  } fixture:@"petstore.yaml"];
+}
+
+- (void)testObjectsAreAddedWhereTheyGo
+{
+  [self checkStep:^(OASDocument *document) {
+    OASSchema *pet = [[[document components] schemas] objectForKey:@"Pet"];
+    OASPathItem *item = [document pathItemForPath:@"/pets/{petId}"];
+    NSArray *names = [[item addableFields] valueForKey:@"key"];
+
+    XCTAssertTrue([names containsObject:@"put"]);
+    XCTAssertFalse([names containsObject:@"get"]);
+    XCTAssertTrue([names containsObject:@"parameters"]);
+    XCTAssertEqualObjects([[pet addObjectInField:@"properties"] label], @"new");
+    XCTAssertEqualObjects([[pet addObjectInField:@"properties"] label], @"new2");
+    XCTAssertEqualObjects([[document addObjectInField:@"paths"] label], @"/new");
+    XCTAssertEqualObjects([[item addObjectInField:@"putOperation"] label], @"put");
+    XCTAssertEqualObjects([[[item parameters] firstObject] label], @"petId");
+    XCTAssertEqualObjects([[item addObjectInField:@"parameters"] label], @"parameters 2");
+    XCTAssertEqualObjects([OASPathItem kindName], @"Path Item");
+    XCTAssertEqualObjects([[[[document components] schemas] objectForKey:@"Pets"] synopsis], @"array");
+    XCTAssertEqualObjects([[document operationWithId:@"listPets"] synopsis], @"List pets");
+    XCTAssertEqualObjects([[[[document operationWithId:@"listPets"] responses] objectForKey:@"default"] synopsis],
+                          @"\u2192 #/components/responses/Error");
+  } fixture:@"petstore.yaml"];
+}
+
 @end

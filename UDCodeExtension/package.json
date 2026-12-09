@@ -1,0 +1,11 @@
+{
+  "name": "openapi",
+  "publisher": "ashalkhakov",
+  "displayName": "API Workbench",
+  "description": "OpenAPI 3.1 descriptions in UDCode: edited as their model (an outline and inspectors), services and named credentials (API keys, Basic, Digest, bearer, OAuth 1.0a and 2, OpenID Connect, client certificates, AWS, JWT), requests built in .oasreq files and sent from the editor, their answers, curl and the wire log",
+  "version": "0.0.0",
+  "license": "LGPL-2.1-or-later",
+  "repository": "https://github.com/ashalkhakov/OASKit",
+  "engines": { "udcode": "^0.22.6" },
+  "main": "./OpenAPI.bundle"
+}

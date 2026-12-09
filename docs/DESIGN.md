@@ -51,7 +51,10 @@ links OASRuntime to call a description's operations.
 - **Making, finding and removing** is the owning structure's:
   `OASDocument` makes paths, operations and schemas, finds them by
   `operationId`, path and method, or name, and says what goes with a
-  removed one (the `$ref`s to it).
+  removed one (the `$ref`s to it). An object adds what its fields hold
+  (`-addObjectInField:`), takes itself out of its owner (`-remove`) and
+  renames its own map entry (`-renameTo:`); a component's and a path's
+  renaming are the document's, which carries the `$ref`s along.
 - **Secrets** are only the secret store's (`OASSecretStoring`): the
   Keychain, or on GNUstep a property list only the user can read; UDCode's
   in the editor. A credential's property list has its settings and never
@@ -76,6 +79,18 @@ links OASRuntime to call a description's operations.
   with it.
 - **Does:** makes, finds and removes its objects; resolves `$ref`s.
 - **Collaborates with:** `OASReader`, `OASWriter`, `OASJournal`.
+
+### OASObject — information holder
+
+- **Knows:** its fields' values, its owner and where it is in it (the
+  field, its key in a map), its pointer, where it was read; what it is
+  called there (`-label`), its kind's name, itself in a line
+  (`-synopsis`: where it refers, its summary, title or type).
+- **Decides:** which of its fields can take a new object; whether it can
+  be removed.
+- **Does:** sets a field (telling the journal); adds a new object to a
+  field; removes itself; renames its map entry.
+- **Collaborates with:** `OASJournal`, its owner, `OASDocument`.
 
 ### OASYAMLParser, OASJSONParser — interfacers
 
@@ -178,10 +193,13 @@ Signature V4, JWT.
 
 ### OASExchange, the transport — information holder, interfacer
 
-- **Know:** a request on its way, the certificate to present, and once it
-  is done its response, body or error.
+- **Know:** a request on its way, the certificate to present, the names
+  that carry its credentials (an API key's header or query parameter, set
+  by the client), and once it is done its response, body or error.
 - **Do:** the system's transport sends it (NSURLSession; libcurl on
-  GNUstep), presenting the client certificate when the service asks.
+  GNUstep), presenting the client certificate when the service asks; the
+  exchange gives its transcript, the request and response as they went,
+  credentials hidden.
 
 ### OASGenerator — service provider
 
@@ -219,3 +237,134 @@ Signature V4, JWT.
 - **Knows:** the states, before and after, of the objects each step touched.
 - **Does:** undo and redo by putting those states back.
 - **Collaborates with:** `OASDocument`, `OASEditor`.
+
+## API Workbench, the UDCode extension
+
+The extension (`UDCodeExtension/`, prefix `OASU`) is built as ODataKit's
+OData Workbench is, and edits a description as ORMKit's ORM2 extension edits
+a model: as UDCode's custom document (`UDCustomDocument`), the model alone
+changed, its text written only when it is saved or shown as text.
+
+- **Which files are descriptions:** a `.yaml`, `.yml` or `.json` file whose
+  top level has `openapi` (or `swagger`, refused with its reason) opens as
+  the model; any other is text. View > Open as Text shows a description's
+  text.
+- **Services** are the project's (`.udcode/settings.json`,
+  `"openapiServices"`: a name, the description's path in the project, a
+  base URL, a credential's name per security scheme) or the user's (UDCode's
+  defaults): never a secret.
+- **Credentials** are the user's, named and reused across services and
+  projects, as n8n's are: their settings in UDCode's defaults, their secrets
+  in UDCode's credential store (the Keychain, the Secret Service, Windows
+  Credential Manager) behind `OASSecretStoring`.
+- **Requests** are `.oasreq` files, as `.odataq` are: JSON naming the
+  service and an `operationId`, the parameters' values and the body; built
+  in a builder, sent with Execute or Editor > Run (⌘↩).
+
+### OASUExtension — coordinator
+
+- **Knows:** each window's `OASUServices`.
+- **Decides:** whether a file is a description (its custom document) and
+  which editor a document gets (the description editor, or the builder for
+  an `.oasreq`).
+- **Does:** gives UDCode the navigator, the bottom area's segment, the
+  editors; runs a builder's request on Editor > Run.
+- **Collaborates with:** `OASUDocument`, `OASUServices`, the view
+  controllers.
+
+### OASUDocument — coordinator (UDCustomDocument)
+
+- **Knows:** its URL, its `OASDocument`, its `OASEditor` and undo manager,
+  whether it is edited.
+- **Does:** reads the description once when opened; saves by writing the
+  document's text; gives its text when asked (`-textOfDocument`); takes
+  typed text back as one undoable edit (`-applyText:error:`), refusing text
+  that does not read; posts `UDCustomDocumentDidChangeNotification` after
+  each step.
+- **Collaborates with:** `OASDocument`, `OASEditor`, UDCode's file system
+  provider.
+
+### OASUServices — structurer
+
+- **Knows:** a window's services (the project's, then the user's), the
+  user's credentials, the wire log (every exchange, newest first), the last
+  answer.
+- **Decides:** where a service or credential is kept; the service an
+  `.oasreq` sends to (the one it names).
+- **Does:** adds, changes and removes services and credentials; reads a
+  service's description (from its open document when one is open, so an
+  unsaved edit is tried at once); makes a service's `OASService` with its
+  credentials; sends a request and posts its answer; signs a credential in
+  (the OAuth flows' panel or browser).
+- **Collaborates with:** `OASService`, `OASClient` (its observer is the wire
+  log), `OASCredential`, `OASUSecretStore` (`OASSecretStoring` over UDCode's
+  credential store).
+
+### OASUAnswer — information holder
+
+- **Knows:** the request sent, its status, headers, body, duration, or why
+  there was none; the body as text (JSON indented).
+
+### OASURequestFile — information holder
+
+- **Knows:** an `.oasreq`: the service and the `operationId` it names, the
+  parameters' values as typed, the body's media type and text; its text
+  (JSON, keys sorted).
+- **Does:** sets itself up for an operation (its parameters' samples, a
+  sample body of its first media type); makes its request of a
+  description, values read as their schemas' types, saying which required
+  one is missing.
+- **Collaborates with:** `OASOperation`, `OASSchema` (`-valueOfText:`,
+  `-sampleValue`).
+
+### OASUEditorViewController — controller
+
+- **Shows:** the description's outline (each object under its owner: its
+  label, kind and synopsis); the chosen object's inspector in UDCode's
+  inspector pane (`UDEditorPanes`); the validator's problems among the
+  document's diagnostics (the Issues navigator), each selecting its object.
+- **Sends:** each change to `OASEditor` as one step: an object added to a
+  field of the chosen one (the element menu's Add, filled with its
+  `-addableFields`), a map entry renamed in place, the chosen object
+  removed; never to the text. New Request on an operation; Show as Text.
+
+### OASUInspectorViewController — controller
+
+- **Shows:** the chosen object's fields that hold values (text, numbers,
+  switches, JSON), each as its kind's control; its objects are the
+  outline's.
+- **Sends:** a field set from what is typed, as one step of the editor;
+  text that is not a value of the field's kind is refused.
+
+### OASUNavigatorViewController — controller
+
+- **Shows:** the window's services, each with its operations by tag
+  (method, path, summary), and the credentials.
+- **Sends:** add, edit and remove of services and credentials (their sheets:
+  `OASUServiceSheet`, `OASUCredentialSheet`, a field per setting and secret
+  of the credential's type); New Request on an operation (an `.oasreq` set
+  up from its parameters and a sample body); open the description.
+
+### OASUBuilderViewController — controller
+
+- **Shows:** an `.oasreq`: the service and operation chosen, a row per
+  parameter (its place, whether it is required, its value), the body
+  (JSON, or form fields), and the request as it would be sent, or why it
+  cannot be yet (a missing required value).
+- **Sends:** Execute (and Editor > Run) to `OASUServices`; Show curl (a new
+  shell document) and Copy curl (`-[NSURLRequest oas_curlCommand]`).
+
+### OASUServiceSheet, OASUCredentialSheet — controllers
+
+- **Show:** a service's name, description, base URL, the credential for
+  each of its description's security schemes, and whether the project
+  keeps it; a credential's name, type, and a row for each setting and
+  secret of its type, secrets typed hidden.
+- **Send:** the service or credential typed, or what is missing; a
+  credential's secrets to its store.
+
+### OASUBottomViewController — controller
+
+- **Shows:** Results (the last answer: its status line, headers and body)
+  and the Wire Log (every exchange; the chosen one's request and response
+  as they went).

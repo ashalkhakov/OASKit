@@ -76,6 +76,39 @@ typedef NS_ENUM(NSInteger, OASFieldKind) {
 /* The objects it holds directly, in field order. */
 - (NSArray<OASObject *> *)children;
 
+/* The owner's field that holds it, and its key there when that is a map;
+ * nil when it has no owner. */
+- (nullable OASField *)fieldInOwner;
+- (nullable NSString *)keyInOwner;
+
+/* What the specification calls its kind: Path Item, Schema. */
++ (NSString *)kindName;
+/* It in a line: where it refers to, else its summary, title, type or the
+ * first line of its description; nil when it has none of them. */
+- (nullable NSString *)synopsis;
+
+/* What it is called where it is: its key in a map; in a list its name (a
+ * parameter's, a tag's) or URL (a server's), else its place; else its
+ * field's key. */
+- (NSString *)label;
+
+/* Its fields an object can be added to: an object field that is empty, a
+ * list, a map. */
+- (NSArray<OASField *> *)addableFields;
+/* A new object in the field: the field's object, the list's last, or the
+ * map's under a key of its own ("new", "/new" for a path; numbered when
+ * taken). */
+- (OASObject *)addObjectInField:(NSString *)name;
+
+/* Whether it is in an owner it can be taken out of. */
+- (BOOL)isRemovable;
+/* Takes it out of its owner: the field emptied, or the list or map
+ * without it. */
+- (void)remove;
+/* A map entry given a new key in its place; NO when it is not one, or the
+ * key is taken. A component's references, and a path's, follow it. */
+- (BOOL)renameTo:(NSString *)key;
+
 @end
 
 NS_ASSUME_NONNULL_END

@@ -177,6 +177,17 @@
   return [self URLRequestFor:request authorizations:NULL identity:identity error:error];
 }
 
+/* What the authorizations' API keys are called in a request. */
+static NSSet *OASHiddenNames(NSArray *authorizations)
+{
+  NSMutableSet *names = [NSMutableSet set];
+
+  for (OASAuthorization *authorization in authorizations)
+    if ([[authorization scheme] type] == OASAuthSchemeAPIKey && [[authorization scheme] name] != nil)
+      [names addObject:[[authorization scheme] name]];
+  return names;
+}
+
 static BOOL OASIsIdempotent(NSString *method)
 {
   return [@[ @"GET", @"HEAD", @"OPTIONS", @"PUT", @"DELETE", @"TRACE" ] containsObject:[method uppercaseString]];
@@ -218,6 +229,7 @@ static NSTimeInterval OASRetryAfter(OASHTTPResponse *response)
       NSInteger status;
       NSTimeInterval delay;
 
+      [exchange setHiddenNames:OASHiddenNames(authorizations)];
       [_observer client:self didFinishExchange:exchange];
       if ([exchange error] != nil || [exchange URLResponse] == nil)
         {

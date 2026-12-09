@@ -126,9 +126,15 @@ OASKit_CFLAGS += -fvisibility=hidden -DYAML_DECLARE_STATIC -DYAML_VERSION_MAJOR=
 include $(GNUSTEP_MAKEFILES)/library.make
 -include GNUmakefile.postamble
 
-# oas-gen and oaskit.make (Tools/), on the libraries.
+# UDCode's API Workbench extension (UDCodeExtension/, docs/UDCODE.md), where
+# UDCode's SDK is installed (.github/pins.env's UDCODEKIT_VERSION): built,
+# not installed; Scripts/udcx.sh packages it.
+OAS_UDCODE = $(if $(wildcard $(GNUSTEP_LOCAL_HEADERS)/UDCodeKit/UDExtension.h $(GNUSTEP_SYSTEM_HEADERS)/UDCodeKit/UDExtension.h),UDCodeExtension)
+
+# oas-gen and oaskit.make (Tools/), on the libraries; the extension.
 after-all::
 	$(MAKE) -C Tools
+	$(if $(OAS_UDCODE),$(MAKE) -C UDCodeExtension)
 
 after-install::
 	$(MAKE) -C Tools install
@@ -137,10 +143,14 @@ after-uninstall::
 	$(MAKE) -C Tools uninstall
 
 # make check: the tests (Tests/), an XCTest bundle, against the libraries
-# and oas-gen as built here.
+# and oas-gen as built here; the extension's (UDCodeExtension/Tests), where
+# it is built.
 check::
 	$(MAKE) -C Tests run-tests
+	$(if $(OAS_UDCODE),$(MAKE) -C UDCodeExtension/Tests run-tests)
 
 after-clean::
 	$(MAKE) -C Tools clean
 	$(MAKE) -C Tests clean
+	$(if $(OAS_UDCODE),$(MAKE) -C UDCodeExtension clean)
+	$(if $(OAS_UDCODE),$(MAKE) -C UDCodeExtension/Tests clean)

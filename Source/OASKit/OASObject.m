@@ -1,6 +1,7 @@
 #import "OASObject+Private.h"
 #import "OASDocument.h"
 #import "OASProblem.h"
+#import "OASModel.h"
 
 @implementation OASField
 
@@ -179,56 +180,244 @@ static NSString *OASPointerEscape(NSString *token)
            stringByReplacingOccurrencesOfString:@"/" withString:@"~1"];
 }
 
-- (NSString *)pointer
+- (OASField *)fieldInOwnerAtIndex:(NSUInteger *)index
 {
   OASObject *owner = _owner;
 
-  if (owner == nil)
-    return self == (id)_document ? @"#" : nil;
   for (OASField *field in [[owner class] fields])
     {
       id value = [owner valueForKey:[field name]];
-      NSString *base = [owner pointer];
-      NSString *step = nil;
+      NSUInteger at = NSNotFound;
 
-      if (value == nil || base == nil)
+      if (value == nil)
         continue;
       switch ([field kind])
         {
         case OASFieldObject:
           if (value == self)
-            step = [field key];
+            at = 0;
           break;
         case OASFieldList:
-          {
-            NSUInteger at = [value indexOfObjectIdenticalTo:self];
-
-            if (at != NSNotFound)
-              step = [NSString stringWithFormat:@"%@/%lu", [field key], (unsigned long)at];
-          }
+          at = [value indexOfObjectIdenticalTo:self];
           break;
         case OASFieldMap:
         case OASFieldExtensibleMap:
         case OASFieldEntries:
-          {
-            NSUInteger at = [[value objects] indexOfObjectIdenticalTo:self];
-
-            if (at != NSNotFound)
-              {
-                NSString *key = OASPointerEscape([[value keys] objectAtIndex:at]);
-
-                step = [field kind] == OASFieldEntries ? key : [NSString stringWithFormat:@"%@/%@", [field key], key];
-              }
-          }
+          at = [[value objects] indexOfObjectIdenticalTo:self];
           break;
         default:
           break;
         }
-      if (step != nil)
-        return [NSString stringWithFormat:@"%@/%@", base, step];
+      if (at != NSNotFound)
+        {
+          if (index != NULL)
+            *index = at;
+          return field;
+        }
     }
   return nil;
 }
+
+- (OASField *)fieldInOwner
+{
+  return [self fieldInOwnerAtIndex:NULL];
+}
+
+- (NSString *)keyInOwner
+{
+  NSUInteger at;
+  OASField *field = [self fieldInOwnerAtIndex:&at];
+
+  if (field == nil || [field kind] < OASFieldMap)
+    return nil;
+  return [[[_owner valueForKey:[field name]] keys] objectAtIndex:at];
+}
+
+- (NSString *)pointer
+{
+  OASObject *owner = _owner;
+  NSString *base;
+  NSUInteger at;
+  OASField *field;
+
+  if (owner == nil)
+    return self == (id)_document ? @"#" : nil;
+  base = [owner pointer];
+  field = [self fieldInOwnerAtIndex:&at];
+  if (base == nil || field == nil)
+    return nil;
+  switch ([field kind])
+    {
+    case OASFieldObject:
+      return [NSString stringWithFormat:@"%@/%@", base, [field key]];
+    case OASFieldList:
+      return [NSString stringWithFormat:@"%@/%@/%lu", base, [field key], (unsigned long)at];
+    case OASFieldEntries:
+      return [NSString stringWithFormat:@"%@/%@", base, OASPointerEscape([self keyInOwner])];
+    default:
+      return [NSString stringWithFormat:@"%@/%@/%@", base, [field key], OASPointerEscape([self keyInOwner])];
+    }
+}
+
++ (NSString *)kindName
+{
+  NSString *name = NSStringFromClass(self);
+  NSMutableString *kind = [NSMutableString string];
+  NSUInteger i;
+
+  if ([name hasPrefix:@"OAS"])
+    name = [name substringFromIndex:3];
+  for (i = 0; i < [name length]; i++)
+    {
+      unichar c = [name characterAtIndex:i];
+
+      if (i > 0 && [[NSCharacterSet uppercaseLetterCharacterSet] characterIsMember:c]
+          && ![[NSCharacterSet uppercaseLetterCharacterSet] characterIsMember:[name characterAtIndex:i - 1]])
+        [kind appendString:@" "];
+      [kind appendFormat:@"%C", c];
+    }
+  return kind;
+}
+
+- (NSString *)synopsis
+{
+  for (NSString *name in @[ @"ref", @"summary", @"title", @"type", @"descriptionText" ])
+    {
+      id value = [[self class] fieldNamed:name] ? [self valueForKey:name] : nil;
+
+      if ([value isKindOfClass:[NSArray class]])
+        value = [value componentsJoinedByString:@", "];
+      if (![value isKindOfClass:[NSString class]] || [value length] == 0)
+        continue;
+      if ([name isEqualToString:@"ref"])
+        return [@"\u2192 " stringByAppendingString:value];
+      return [[value componentsSeparatedByString:@"\n"] firstObject];
+    }
+  return nil;
+}
+
+- (NSString *)label
+{
+  NSUInteger at;
+  OASField *field = [self fieldInOwnerAtIndex:&at];
+
+  if (field == nil)
+    return self == (id)_document ? @"#" : @"";
+  if ([field kind] == OASFieldList)
+    {
+      for (NSString *name in @[ @"name", @"url" ])
+        if ([[self class] fieldNamed:name] != nil && [[self valueForKey:name] isKindOfClass:[NSString class]])
+          return [self valueForKey:name];
+      return [NSString stringWithFormat:@"%@ %lu", [field key], (unsigned long)at + 1];
+    }
+  return [self keyInOwner] ?: [field key];
+}
+
+- (NSArray *)addableFields
+{
+  NSMutableArray *fields = [NSMutableArray array];
+
+  for (OASField *field in [[self class] fields])
+    if ([field holdsObjects] && ([field kind] != OASFieldObject || [self valueForKey:[field name]] == nil))
+      [fields addObject:field];
+  return fields;
+}
+
+- (OASObject *)addObjectInField:(NSString *)name
+{
+  OASField *field = [[self class] fieldNamed:name];
+  OASObject *object;
+  id value;
+
+  NSAssert([field holdsObjects], @"%@ holds no objects in %@", [self class], name);
+  object = [[field objectClass] newInDocument:_document];
+  value = [self valueForKey:name];
+  switch ([field kind])
+    {
+    case OASFieldObject:
+      value = object;
+      break;
+    case OASFieldList:
+      value = [(value ?: @[]) arrayByAddingObject:object];
+      break;
+    default:
+      {
+        NSString *base = [[field key] isEqualToString:@"paths"] ? @"/new" : @"new";
+        NSString *key = base;
+        NSUInteger n = 2;
+
+        value = value ?: [OASMap map];
+        while ([value objectForKey:key] != nil)
+          key = [NSString stringWithFormat:@"%@%lu", base, (unsigned long)n++];
+        value = [value mapBySettingObject:object forKey:key];
+      }
+      break;
+    }
+  [self setValue:value forField:name];
+  return object;
+}
+
+- (BOOL)isRemovable
+{
+  return [self fieldInOwner] != nil;
+}
+
+- (void)remove
+{
+  OASObject *owner = _owner;
+  NSUInteger at;
+  OASField *field = [self fieldInOwnerAtIndex:&at];
+  id value;
+
+  if (field == nil)
+    return;
+  value = [owner valueForKey:[field name]];
+  switch ([field kind])
+    {
+    case OASFieldObject:
+      value = nil;
+      break;
+    case OASFieldList:
+      {
+        NSMutableArray *list = [value mutableCopy];
+
+        [list removeObjectAtIndex:at];
+        value = [list count] > 0 ? [list copy] : nil;
+      }
+      break;
+    default:
+      value = [value mapByRemovingKey:[[value keys] objectAtIndex:at]];
+      break;
+    }
+  [owner setValue:value forField:[field name]];
+}
+
+- (BOOL)renameTo:(NSString *)key
+{
+  OASObject *owner = _owner;
+  OASField *field = [self fieldInOwner];
+  NSString *oldKey = [self keyInOwner];
+  OASMap *map;
+
+  if (oldKey == nil || [key length] == 0)
+    return NO;
+  if ([key isEqualToString:oldKey])
+    return YES;
+  if ([owner isKindOfClass:[OASComponents class]])
+    return [_document renameComponent:oldKey kind:[field name] to:key];
+  if (owner == (id)_document && [[field name] isEqualToString:@"paths"])
+    return [_document renamePath:oldKey to:key];
+  map = [owner valueForKey:[field name]];
+  if ([map objectForKey:key] != nil)
+    return NO;
+  [owner setValue:[map mapByRenamingKey:oldKey to:key] forField:[field name]];
+  return YES;
+}
+
+/* Where the carrier stood, so that a key taken out and put back returns
+ * to its place in the text. */
+static NSString *const OASNodeStateKey = @" node";
+static NSString *const OASEntriesStateKey = @" entries";
 
 - (NSDictionary *)journalState
 {
@@ -236,6 +425,8 @@ static NSString *OASPointerEscape(NSString *token)
 
   for (OASField *field in [[self class] fields])
     [state setObject:[self valueForKey:[field name]] ?: [NSNull null] forKey:[field name]];
+  [state setObject:_node ?: [NSNull null] forKey:OASNodeStateKey];
+  [state setObject:[_node entries] ?: [NSNull null] forKey:OASEntriesStateKey];
   return state;
 }
 
@@ -250,6 +441,12 @@ static NSString *OASPointerEscape(NSString *token)
       [self setValue:value forKey:[field name]];
       for (OASObject *child in [OASObject objectsInValue:value field:field])
         [child setOwner:self];
+    }
+  if ([state objectForKey:OASNodeStateKey] != [NSNull null])
+    {
+      _node = [state objectForKey:OASNodeStateKey];
+      if ([state objectForKey:OASEntriesStateKey] != [NSNull null])
+        [_node setEntries:[state objectForKey:OASEntriesStateKey]];
     }
   _changed = YES;
 }

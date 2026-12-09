@@ -11,7 +11,7 @@ when the app is built.
 | `OASRuntime` | The library the generated code links: requests built from parameters in every OpenAPI style and a JSON, form or multipart body; `OASClient` sends them with a service's credentials, sends again what may be, and answers responses whose errors read `problem+json`; an observer sees every exchange. |
 | Credentials | Named, reusable credentials chosen per service, as n8n has them: API keys, Basic, Digest, Bearer, custom headers, OAuth 1.0a, OAuth 2 (authorization code with PKCE, client credentials, password, device code, implicit, refresh), OpenID Connect, client certificates, AWS Signature V4, signed JWTs. Secrets are kept in the Keychain (on GNUstep, a file only the user can read), never in the description or the project. |
 | `oas-gen` | Generates, at build time, a model class per schema and a client class with a method per `operationId`; `oaskit.make` and an Xcode Run Script phase run it. |
-| API Workbench | The UDCode extension: the description's outline and inspectors, services and credentials, requests built and sent from the editor (`.oasreq`), their answers, curl, the wire log. |
+| API Workbench | The UDCode extension: the description's outline and inspector, services and credentials, requests built and sent from the editor (`.oasreq`), their answers, curl, the wire log. Its use: [docs/UDCODE.md](docs/UDCODE.md). |
 
 Design: [docs/DESIGN.md](docs/DESIGN.md).
 
@@ -21,6 +21,11 @@ Design: [docs/DESIGN.md](docs/DESIGN.md).
 |---|---|---|
 | Linux, Windows (GNUstep; GnuTLS, libcurl) | `make` | `make check` |
 | macOS, iOS | `make -f Makefile.apple` (OASRuntime.xcframework, OASKit.xcframework) | `make -f Makefile.apple check` |
+
+UDCode's API Workbench extension is built, and its tests run, where UDCode's
+SDK (`.github/pins.env`'s `UDCODEKIT_VERSION`) is installed on GNUstep, or
+on a Mac is in `.deps` (gnustep-release-actions' `scripts/deps.sh apple`);
+`Scripts/udcx.sh <version> <dir>` packages it.
 
 The Xcode project is generated: `python3 .tools/genxcodeproj.py`.
 `make install` puts oas-gen in the tools and `oaskit.make` beside

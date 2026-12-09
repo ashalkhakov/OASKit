@@ -51,6 +51,13 @@ OASRUNTIME_EXPORT NSString *const OASProblemKey;    /* an error's problem+json o
 @property (nonatomic, readonly, nullable) NSDate *ended;
 @property (nonatomic, readonly, getter=isFinished) BOOL finished;
 - (OASHTTPResponse *)response;
+/* The names of headers and query parameters that carry a credential (an
+ * API key's), set by the client that sent it. */
+@property (nonatomic, copy) NSSet<NSString *> *hiddenNames;
+/* The request and the response as they went: their lines, headers and
+ * bodies (text as it is, other data as its size), with the values of
+ * Authorization, Proxy-Authorization, Cookie and the hidden names hidden. */
+- (NSString *)transcript;
 /* Sends the action to the target, from the calling thread, the first time
  * it is called; later calls do nothing. */
 - (void)finish;

@@ -36,6 +36,17 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable OASAuthScheme *)authScheme;
 @end
 
+@interface OASSchema (OASCalling)
+/* A value typed as text, read as the schema's type: a number, true or
+ * false, an array's items separated by commas, an object as JSON, else the
+ * text. Nil, and why, for text that is not one. */
+- (nullable id)valueOfText:(NSString *)text error:(NSError **)error;
+/* A value of it to begin with: its example, else its default, its first
+ * enumerated value or its constant, else one of its type (an object of its
+ * properties' samples, an array of one item's). */
+- (nullable id)sampleValue;
+@end
+
 @interface OASDocument (OASCalling)
 /* Its security schemes in the runtime's form, by name. */
 - (NSDictionary<NSString *, OASAuthScheme *> *)authSchemes;

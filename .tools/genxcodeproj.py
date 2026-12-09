@@ -34,6 +34,11 @@ TESTS = make_list("Tests/GNUmakefile", "OASKitTests_OBJC_FILES")  # X.m
 CLIENTS = make_list("Tests/GNUmakefile", "OASKitTests_OPENAPI_FILES")  # Clients/X.yaml
 CLIENT_PREFIX = make_list("Tests/GNUmakefile", "OASKitTests_OPENAPI_PREFIX")[0]
 TOOL_SOURCES = make_list("Tools/GNUmakefile", "oas-gen_OBJC_FILES")  # X.m
+# UDCode's API Workbench extension: its sources and resources, and its
+# tests' own sources (the rest are the extension's and OASKit's tests').
+EXT_SOURCES = make_list("UDCodeExtension/GNUmakefile", "OpenAPI_OBJC_FILES")  # X.m
+EXT_RESOURCES = make_list("UDCodeExtension/GNUmakefile", "OpenAPI_RESOURCE_FILES")  # X.xib, Resources/X.plist
+EXT_TESTS = [t for t in make_list("UDCodeExtension/Tests/GNUmakefile", "OpenAPITests_OBJC_FILES") if not t.startswith("../")]
 # libyaml's flags, as the GNUmakefile gives them: its definitions for the
 # target, the rest for its files.
 YAML_FLAGS = '-fvisibility=hidden -Wno-unused-value -Wno-shorten-64-to-32 -Wno-comma -Wno-strict-prototypes -Wno-conditional-uninitialized'
@@ -59,7 +64,7 @@ def q(s):
 def ftype(name):
     return {".m": "sourcecode.c.objc", ".c": "sourcecode.c.c", ".h": "sourcecode.c.h",
             ".xcconfig": "text.xcconfig", ".py": "text.script.python", ".yaml": "text.yaml",
-            ".make": "sourcecode.make"}.get(os.path.splitext(name)[1], "text")
+            ".make": "sourcecode.make", ".xib": "file.xib", ".plist": "text.plist.xml", ".json": "text.json"}.get(os.path.splitext(name)[1], "text")
 
 
 def fileref(path, name, kind):
@@ -154,10 +159,45 @@ generated_refs = [add(oid("ref", "generated", n), n + ".m", [
 ]) for n in CLIENT_NAMES]
 tool_refs = [fileref("Tools/" + t, t, ftype(t)) for t in TOOL_SOURCES] + [fileref("Tools/oaskit.make", "oaskit.make", "sourcecode.make")]
 
+ext_refs = {f: fileref("UDCodeExtension/" + f, os.path.basename(f), ftype(f))
+            for f in EXT_SOURCES + EXT_RESOURCES + ["Resources/Info.plist", "package.json"]
+            + sorted(p for p in os.listdir(os.path.join(ROOT, "UDCodeExtension")) if p.endswith(".h"))}
+ext_test_refs = [fileref("UDCodeExtension/Tests/" + t, t, ftype(t)) for t in EXT_TESTS]
+petstore = fileref("Tests/Fixtures/petstore.yaml", "petstore.yaml", "text.yaml")
+fake_service = test_refs[TESTS.index("OASFakeService.m")]
+
+
+def sdk_framework(name):
+    return add(oid("ref", name + ".framework"), name + ".framework", [
+        ("isa", "PBXFileReference"),
+        ("lastKnownFileType", "wrapper.framework"),
+        ("name", name + ".framework"),
+        ("path", "System/Library/Frameworks/%s.framework" % name),
+        ("sourceTree", "SDKROOT"),
+    ])
+
+
+def xcframework(name):
+    return add(oid("ref", "deps", name), name + ".xcframework", [
+        ("isa", "PBXFileReference"),
+        ("lastKnownFileType", "wrapper.xcframework"),
+        ("name", name + ".xcframework"),
+        ("path", ".deps/%s.xcframework" % name),
+        ("sourceTree", '"<group>"'),
+    ])
+
+
+appkit = sdk_framework("AppKit")
+# UDCode's SDK (its udcodekit archive, in .deps): what the extension builds
+# on, the running UDCode's at run time.
+udcode_sdk = [xcframework(n) for n in ("UDCodeKit", "UDPieceTable", "LSPKit")]
+
 p_fw = product("OASKit", ".framework", "wrapper.framework")
 p_rt = product("OASRuntime", ".framework", "wrapper.framework")
 p_tests = product("OASKitTests", ".xctest", "wrapper.cfbundle")
 p_gen = product("oas-gen", "", "compiled.mach-o.executable")
+p_ext = product("OpenAPI", ".bundle", "wrapper.cfbundle")
+p_ext_tests = product("OpenAPITests", ".xctest", "wrapper.cfbundle")
 
 # ---------------------------------------------------------------- phases
 fw_headers = phase("PBXHeadersBuildPhase", "OASKit", "Headers",
@@ -187,6 +227,34 @@ gen_frameworks = phase("PBXFrameworksBuildPhase", "oas-gen", "Frameworks",
                        [buildfile("oas-gen", p_fw, "OASKit.framework"),
                         buildfile("oas-gen", p_rt, "OASRuntime.framework")])
 
+EMBED = "{ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }"
+EXT_LINKED = [(p_fw, "OASKit.framework"), (p_rt, "OASRuntime.framework"), (appkit, "AppKit.framework")] + \
+    [(r, objects[r][0]) for r in udcode_sdk]
+ext_sources = phase("PBXSourcesBuildPhase", "OpenAPI", "Sources",
+                    [buildfile("OpenAPI", ext_refs[f], objects[ext_refs[f]][0]) for f in EXT_SOURCES])
+ext_resources = phase("PBXResourcesBuildPhase", "OpenAPI", "Resources",
+                      [buildfile("OpenAPI", ext_refs[f], objects[ext_refs[f]][0]) for f in EXT_RESOURCES])
+ext_frameworks = phase("PBXFrameworksBuildPhase", "OpenAPI", "Frameworks",
+                       [buildfile("OpenAPI", r, c) for r, c in EXT_LINKED])
+# Its own frameworks inside it; UDCode's are the running UDCode's.
+ext_embed = add(oid("phase", "OpenAPI", "embed"), "Embed Frameworks", [
+    ("isa", "PBXCopyFilesBuildPhase"),
+    ("buildActionMask", "2147483647"),
+    ("dstPath", '""'),
+    ("dstSubfolderSpec", "10"),
+    ("files", names([buildfile("OpenAPI.embed", r, c, EMBED) for r, c in EXT_LINKED[:2]])),
+    ("name", '"Embed Frameworks"'),
+    ("runOnlyForDeploymentPostprocessing", "0"),
+])
+ext_tests_sources = phase("PBXSourcesBuildPhase", "OpenAPITests", "Sources",
+                          [buildfile("OpenAPITests", r, objects[r][0]) for r in ext_test_refs + [fake_service]]
+                          + [buildfile("OpenAPITests", ext_refs[f], objects[ext_refs[f]][0]) for f in EXT_SOURCES])
+ext_tests_resources = phase("PBXResourcesBuildPhase", "OpenAPITests", "Resources",
+                            [buildfile("OpenAPITests", ext_refs[f], objects[ext_refs[f]][0]) for f in EXT_RESOURCES if f.endswith(".xib")]
+                            + [buildfile("OpenAPITests", petstore, "petstore.yaml")])
+ext_tests_frameworks = phase("PBXFrameworksBuildPhase", "OpenAPITests", "Frameworks",
+                             [buildfile("OpenAPITests", r, c) for r, c in EXT_LINKED])
+
 # The tests' descriptions made their clients by oas-gen before the sources
 # compile, as oaskit.make does on GNUstep: a script phase, which Xcode runs
 # before the Sources phase (a build rule's headers may come too late for
@@ -207,15 +275,17 @@ client_phase = add(oid("phase", "OASKitTests", "openapi"), "OpenAPI clients", [
 ])
 
 # ---------------------------------------------------------------- groups
-g_products = group("products", "Products", [p_fw, p_rt, p_tests, p_gen])
+g_products = group("products", "Products", [p_fw, p_rt, p_tests, p_gen, p_ext, p_ext_tests])
 g_main = group("main", None, [
     group("runtime", "OASRuntime", [group("rtpublic", "Public", rt_header_refs)] + rt_private_refs + rt_src_refs),
     group("source", "OASKit", [group("public", "Public", header_refs)] + private_refs + src_refs),
     group("libyaml", "libyaml", c_refs),
     group("tools", "Tools", tool_refs),
     group("tests", "Tests", test_support + test_refs + [group("clients", "Clients", client_refs + generated_refs), fixtures]),
+    group("extension", "UDCodeExtension", sorted(ext_refs.values(), key=lambda r: objects[r][0].lower())
+          + [group("extension-tests", "Tests", ext_test_refs + [petstore])]),
     group("configs", "Configs", [cfg_refs[c] for c in CONFIGS]),
-    group("frameworks", "Frameworks", [security]),
+    group("frameworks", "Frameworks", [security, appkit] + udcode_sdk),
     g_products,
 ])
 
@@ -276,11 +346,35 @@ TOOL_SETTINGS = {
     "LD_RUNPATH_SEARCH_PATHS": '("$(inherited)", "@executable_path", "@executable_path/../Frameworks")',
     "PRODUCT_NAME": "oas-gen",
 }
+# Loaded by UDCode: its frameworks in its Contents/Frameworks, UDCode's own
+# found through UDCode's runpath.
+EXT_SETTINGS = {
+    "GENERATE_INFOPLIST_FILE": "NO",
+    "HEADER_SEARCH_PATHS": '("$(SRCROOT)/Source/OASRuntime/include", "$(SRCROOT)/Source/OASKit/include")',
+    "INFOPLIST_FILE": q("UDCodeExtension/Resources/Info.plist"),
+    "LD_RUNPATH_SEARCH_PATHS": '("$(inherited)", "@loader_path/../Frameworks")',
+    "MACOSX_DEPLOYMENT_TARGET": "12.4",
+    "PRODUCT_BUNDLE_IDENTIFIER": "io.github.ashalkhakov.udcode.openapi",
+    "PRODUCT_NAME": q("$(TARGET_NAME)"),
+    "SKIP_INSTALL": "YES",
+    "WRAPPER_EXTENSION": "bundle",
+}
+EXT_TESTS_SETTINGS = {
+    "GENERATE_INFOPLIST_FILE": "YES",
+    "HEADER_SEARCH_PATHS": '("$(SRCROOT)/UDCodeExtension", "$(SRCROOT)/Tests", "$(SRCROOT)/Source/OASRuntime/include", '
+                           '"$(SRCROOT)/Source/OASKit/include")',
+    "LD_RUNPATH_SEARCH_PATHS": '("$(inherited)", "@executable_path/../Frameworks", "@loader_path/../Frameworks")',
+    "MACOSX_DEPLOYMENT_TARGET": "12.4",
+    "PRODUCT_BUNDLE_IDENTIFIER": "io.github.ashalkhakov.OpenAPITests",
+    "PRODUCT_NAME": q("$(TARGET_NAME)"),
+}
 cl_project = configs("PBXProject \"OASKit\"", {}, {}, base=False)
 cl_fw = configs("PBXNativeTarget \"OASKit\"", FRAMEWORK, FRAMEWORK)
 cl_rt = configs("PBXNativeTarget \"OASRuntime\"", RUNTIME, RUNTIME)
 cl_tests = configs("PBXNativeTarget \"OASKitTests\"", TESTS_SETTINGS, TESTS_SETTINGS)
 cl_gen = configs("PBXNativeTarget \"oas-gen\"", TOOL_SETTINGS, TOOL_SETTINGS)
+cl_ext = configs("PBXNativeTarget \"OpenAPI\"", EXT_SETTINGS, EXT_SETTINGS)
+cl_ext_tests = configs("PBXNativeTarget \"OpenAPITests\"", EXT_TESTS_SETTINGS, EXT_TESTS_SETTINGS)
 
 
 def dependency(target, on_id, on_name):
@@ -322,6 +416,11 @@ t_tests = target("OASKitTests", cl_tests, [client_phase, t_sources, t_frameworks
                  [dependency("OASKitTests", t_fw, "OASKit"), dependency("OASKitTests", t_gen, "oas-gen")], p_tests,
                  "com.apple.product-type.bundle.unit-test")
 
+t_ext = target("OpenAPI", cl_ext, [ext_sources, ext_resources, ext_frameworks, ext_embed],
+               [dependency("OpenAPI", t_fw, "OASKit")], p_ext, "com.apple.product-type.bundle")
+t_ext_tests = target("OpenAPITests", cl_ext_tests, [ext_tests_sources, ext_tests_resources, ext_tests_frameworks],
+                     [dependency("OpenAPITests", t_fw, "OASKit")], p_ext_tests, "com.apple.product-type.bundle.unit-test")
+
 add(project_id, "Project object", [
     ("isa", "PBXProject"),
     ("attributes", "{\n\t\t\t\tBuildIndependentTargetsInParallel = 1;\n\t\t\t\tLastUpgradeCheck = 1600;\n\t\t\t}"),
@@ -334,7 +433,7 @@ add(project_id, "Project object", [
     ("productRefGroup", "%s /* Products */" % g_products),
     ("projectDirPath", '""'),
     ("projectRoot", '""'),
-    ("targets", names([t_rt, t_fw, t_gen, t_tests])),
+    ("targets", names([t_rt, t_fw, t_gen, t_tests, t_ext, t_ext_tests])),
 ])
 
 
@@ -416,4 +515,7 @@ tests_ref = ref(t_tests, "OASKitTests", "OASKitTests.xctest")
 gen_ref = ref(t_gen, "oas-gen", "oas-gen")
 scheme("OASKit", [rt_ref, fw_ref], test=tests_ref)
 scheme("oas-gen", [gen_ref])
+ext_ref = ref(t_ext, "OpenAPI", "OpenAPI.bundle")
+ext_tests_ref = ref(t_ext_tests, "OpenAPITests", "OpenAPITests.xctest")
+scheme("OpenAPI", [ext_ref], test=ext_tests_ref)
 print("wrote", proj)

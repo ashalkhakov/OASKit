@@ -30,6 +30,7 @@ NSString *const OASEditorObjectsKey = @"OASEditorObjectsKey";
 - (void)didChange:(NSArray *)objects
 {
   _problems = nil;
+  _version++;
   [[NSNotificationCenter defaultCenter] postNotificationName:OASEditorDidChangeNotification
                                                       object:self
                                                     userInfo:@{ OASEditorObjectsKey : objects }];

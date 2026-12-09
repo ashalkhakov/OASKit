@@ -329,6 +329,172 @@ static OASAuthFlow *OASFlowOf(OASOAuthFlow *flow)
 
 @end
 
+@implementation OASSchema (OASCalling)
+
+/* Its types but null; its type through a $ref. */
+- (NSArray *)calledTypes
+{
+  OASSchema *schema = [[self document] resolve:self] ?: self;
+  id type = [schema type];
+  NSMutableArray *types = [NSMutableArray array];
+
+  if ([type isKindOfClass:[NSString class]])
+    [types addObject:type];
+  else if ([type isKindOfClass:[NSArray class]])
+    [types addObjectsFromArray:type];
+  [types removeObject:@"null"];
+  return types;
+}
+
+- (id)valueOfText:(NSString *)text error:(NSError **)error
+{
+  OASSchema *schema = [[self document] resolve:self] ?: self;
+  NSArray *types = [schema calledTypes];
+  NSString *trimmed = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+  NSScanner *scanner = [NSScanner scannerWithString:trimmed];
+
+  if ([types containsObject:@"integer"])
+    {
+      long long integer;
+
+      if ([scanner scanLongLong:&integer] && [scanner isAtEnd])
+        return [NSNumber numberWithLongLong:integer];
+      if (error != NULL)
+        *error = OASCallingError(@"%@ is not a whole number", text);
+      return nil;
+    }
+  if ([types containsObject:@"number"])
+    {
+      double number;
+
+      if ([scanner scanDouble:&number] && [scanner isAtEnd])
+        return [NSNumber numberWithDouble:number];
+      if (error != NULL)
+        *error = OASCallingError(@"%@ is not a number", text);
+      return nil;
+    }
+  if ([types containsObject:@"boolean"])
+    {
+      if ([trimmed isEqualToString:@"true"] || [trimmed isEqualToString:@"false"])
+        return [NSNumber numberWithBool:[trimmed isEqualToString:@"true"]];
+      if (error != NULL)
+        *error = OASCallingError(@"%@ is not true or false", text);
+      return nil;
+    }
+  if ([types containsObject:@"array"])
+    {
+      NSMutableArray *items = [NSMutableArray array];
+
+      if ([trimmed length] == 0)
+        return items;
+      for (NSString *part in [trimmed componentsSeparatedByString:@","])
+        {
+          id item = [schema items] ? [[schema items] valueOfText:part error:error]
+                                   : [part stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+
+          if (item == nil)
+            return nil;
+          [items addObject:item];
+        }
+      return items;
+    }
+  if ([types containsObject:@"object"] || ([types count] == 0 && [[[schema properties] keys] count] > 0))
+    {
+      id object = [NSJSONSerialization JSONObjectWithData:[trimmed dataUsingEncoding:NSUTF8StringEncoding] options:0 error:NULL];
+
+      if ([object isKindOfClass:[NSDictionary class]])
+        return object;
+      if (error != NULL)
+        *error = OASCallingError(@"%@ is not a JSON object", text);
+      return nil;
+    }
+  return text;
+}
+
+- (id)sampleValueAtDepth:(NSUInteger)depth
+{
+  OASSchema *schema = [[self document] resolve:self] ?: self;
+  NSArray *types = [schema calledTypes];
+  id enumerated = [schema enumValues];
+  NSString *format = [schema format];
+
+  if (depth > 6)
+    return nil;
+  if ([schema example] != nil)
+    return OASFoundationValue([schema example]);
+  if ([[schema examples] isKindOfClass:[NSArray class]] && [[schema examples] count] > 0)
+    return OASFoundationValue([[schema examples] firstObject]);
+  if ([schema defaultValue] != nil)
+    return OASFoundationValue([schema defaultValue]);
+  if ([enumerated isKindOfClass:[NSArray class]] && [enumerated count] > 0)
+    return OASFoundationValue([enumerated firstObject]);
+  if ([schema constValue] != nil)
+    return OASFoundationValue([schema constValue]);
+  if ([[schema oneOf] count] > 0 || [[schema anyOf] count] > 0)
+    return [[[schema oneOf] ?: [schema anyOf] firstObject] sampleValueAtDepth:depth + 1];
+  if ([types containsObject:@"integer"])
+    return @0;
+  if ([types containsObject:@"number"])
+    return @0.0;
+  if ([types containsObject:@"boolean"])
+    return @NO;
+  if ([types containsObject:@"array"])
+    {
+      id item = [[schema items] sampleValueAtDepth:depth + 1];
+
+      return item ? @[ item ] : @[];
+    }
+  if ([types containsObject:@"string"])
+    {
+      if ([format isEqualToString:@"date-time"])
+        return @"2026-01-01T00:00:00Z";
+      if ([format isEqualToString:@"date"])
+        return @"2026-01-01";
+      if ([format isEqualToString:@"uuid"])
+        return @"00000000-0000-0000-0000-000000000000";
+      if ([format isEqualToString:@"email"])
+        return @"someone@example.com";
+      if ([format isEqualToString:@"uri"] || [format isEqualToString:@"url"])
+        return @"https://example.com/";
+      return @"text";
+    }
+  if ([types containsObject:@"object"] || [types count] == 0)
+    {
+      NSMutableDictionary *object = [NSMutableDictionary dictionary];
+      NSMutableArray *parts = [NSMutableArray arrayWithObject:schema];
+
+      NSUInteger i;
+
+      [parts addObjectsFromArray:[schema allOf] ?: @[]];
+      for (i = 0; i < [parts count] && i < 32; i++)
+        {
+          OASSchema *part = parts[i];
+          OASSchema *resolved = [[self document] resolve:part] ?: part;
+
+          for (NSString *key in [[resolved properties] keys])
+            {
+              OASSchema *property = [[resolved properties] objectForKey:key];
+              OASSchema *resolvedProperty = [[self document] resolve:property] ?: property;
+              id value = [[resolvedProperty readOnly] boolValue] ? nil : [property sampleValueAtDepth:depth + 1];
+
+              if (value != nil)
+                [object setObject:value forKey:key];
+            }
+          if (i > 0 && [resolved allOf] != nil)
+            [parts addObjectsFromArray:[resolved allOf]];
+        }
+      return [types count] == 0 && [object count] == 0 ? nil : object;
+    }
+  return nil;
+}
+
+- (id)sampleValue
+{
+  return [self sampleValueAtDepth:0];
+}
+
+@end
+
 @implementation OASDocument (OASCalling)
 
 - (NSDictionary *)authSchemes

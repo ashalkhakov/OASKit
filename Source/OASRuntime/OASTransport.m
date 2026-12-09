@@ -91,6 +91,7 @@ NSString *const OASProblemKey = @"OASProblem";
   id _target;
   SEL _action;
   BOOL _finished;
+  NSSet *_hiddenNames;
 }
 
 - (instancetype)init
@@ -132,6 +133,95 @@ NSString *const OASProblemKey = @"OASProblem";
   [response setHeaders:headers];
   [response setURL:[_URLResponse URL]];
   return response;
+}
+
+static NSString *const OASHiddenValue = @"\u2022\u2022\u2022";
+
+static NSString *OASTranscriptHeaders(NSDictionary *headers, NSSet *hidden)
+{
+  NSMutableString *text = [NSMutableString string];
+
+  for (NSString *name in [[headers allKeys] sortedArrayUsingSelector:@selector(caseInsensitiveCompare:)])
+    [text appendFormat:@"%@: %@\n", name, [hidden containsObject:[name lowercaseString]] ? OASHiddenValue : [headers objectForKey:name]];
+  return text;
+}
+
+static NSString *OASTranscriptQuery(NSString *query, NSSet *hidden)
+{
+  NSMutableArray *pairs = [NSMutableArray array];
+
+  for (__strong NSString *pair in [query componentsSeparatedByString:@"&"])
+    {
+      NSRange equals = [pair rangeOfString:@"="];
+      NSString *name = equals.location == NSNotFound ? pair : [pair substringToIndex:equals.location];
+      NSString *decoded = [[name stringByRemovingPercentEncoding] lowercaseString] ?: name;
+
+      if (equals.location != NSNotFound && [hidden containsObject:decoded])
+        pair = [NSString stringWithFormat:@"%@=%@", name, OASHiddenValue];
+      [pairs addObject:pair];
+    }
+  return [pairs componentsJoinedByString:@"&"];
+}
+
+static NSString *OASTranscriptBody(NSData *data)
+{
+  NSString *text;
+
+  if ([data length] == 0)
+    return @"";
+  text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+  if (text != nil && [text rangeOfString:@"\0"].location == NSNotFound)
+    return [NSString stringWithFormat:@"\n%@\n", text];
+  return [NSString stringWithFormat:@"\n(%lu bytes)\n", (unsigned long)[data length]];
+}
+
+- (NSSet *)hiddenNames
+{
+  @synchronized(self)
+    {
+      return _hiddenNames ?: [NSSet set];
+    }
+}
+
+- (void)setHiddenNames:(NSSet *)names
+{
+  @synchronized(self)
+    {
+      _hiddenNames = [names copy];
+    }
+}
+
+- (NSString *)transcript
+{
+  NSMutableSet *hidden = [NSMutableSet setWithObjects:@"authorization", @"proxy-authorization", @"cookie", nil];
+  NSURL *url = [_request URL];
+  NSURLComponents *parts = [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];
+  NSString *query = [parts percentEncodedQuery];
+  NSString *target;
+  NSMutableString *text;
+  NSHTTPURLResponse *response = [self URLResponse];
+
+  for (NSString *name in [self hiddenNames])
+    [hidden addObject:[name lowercaseString]];
+  target = [[parts percentEncodedPath] length] ? [parts percentEncodedPath] : @"/";
+  if (query != nil)
+    target = [NSString stringWithFormat:@"%@?%@", target, OASTranscriptQuery(query, hidden)];
+  text = [NSMutableString stringWithFormat:@"%@ %@ HTTP/1.1\nHost: %@\n", [_request HTTPMethod] ?: @"GET", target, [url host] ?: @""];
+  [text appendString:OASTranscriptHeaders([_request allHTTPHeaderFields] ?: @{}, hidden)];
+  [text appendString:OASTranscriptBody([_request HTTPBody])];
+  [text appendString:@"\n"];
+  if (response != nil)
+    {
+      [text appendFormat:@"HTTP/1.1 %ld %@\n", (long)[response statusCode],
+                         [NSHTTPURLResponse localizedStringForStatusCode:[response statusCode]]];
+      [text appendString:OASTranscriptHeaders([[self response] headers], hidden)];
+      [text appendString:OASTranscriptBody([self data])];
+    }
+  else if ([self error] != nil)
+    [text appendFormat:@"No answer: %@\n", [[self error] localizedDescription]];
+  else
+    [text appendString:@"No answer yet.\n"];
+  return text;
 }
 
 - (void)finish

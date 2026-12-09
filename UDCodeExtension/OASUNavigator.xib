@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.Cocoa.XIB" version="3.0" toolsVersion="24127" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" useAutolayout="NO" customObjectInstantitationMethod="direct">
+    <dependencies>
+        <deployment identifier="macosx"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="24127"/>
+    </dependencies>
+    <objects>
+        <customObject id="-2" userLabel="File's Owner" customClass="OASUNavigatorViewController">
+            <connections>
+                <outlet property="view" destination="NV-root" id="NV-root-o-view"/>
+                <outlet property="outlineView" destination="NV-outline" id="NV-outline-o-outlineView"/>
+                <outlet property="addMenu" destination="NV-add-menu" id="NV-add-menu-o-addMenu"/>
+                <outlet property="itemMenu" destination="NV-menu" id="NV-menu-o-itemMenu"/>
+                <outlet property="addButton" destination="NV-add" id="NV-add-o-addButton"/>
+                <outlet property="removeButton" destination="NV-remove" id="NV-remove-o-removeButton"/>
+            </connections>
+        </customObject>
+        <customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
+        <customObject id="-3" userLabel="Application" customClass="NSObject"/>
+        <customView id="NV-root" userLabel="APIs">
+            <rect key="frame" x="0" y="0" width="260" height="500"/>
+            <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+            <subviews>
+                <scrollView borderType="none" autohidesScrollers="YES" horizontalLineScroll="20" horizontalPageScroll="10" verticalLineScroll="20" verticalPageScroll="10" usesPredominantAxisScrolling="NO" id="NV-outline-scroll">
+                    <rect key="frame" x="0" y="24" width="260" height="476"/>
+                    <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                    <clipView key="contentView" id="NV-outline-clip">
+                        <rect key="frame" x="0" y="0" width="260" height="476"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <outlineView verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" multipleSelection="NO" autosaveColumns="NO" rowHeight="18" rowSizeStyle="small" indentationPerLevel="13" outlineTableColumn="NV-c-name" autoresizesOutlineColumn="YES" id="NV-outline">
+                                <rect key="frame" x="0" y="0" width="260" height="476"/>
+                                <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                <size key="intercellSpacing" width="3" height="2"/>
+                                <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                <color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
+                                <tableColumns>
+                                    <tableColumn identifier="name" editable="NO" width="240" minWidth="30" maxWidth="3000" id="NV-c-name">
+                                        <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" title="Name">
+                                            <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
+                                            <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+                                        </tableHeaderCell>
+                                        <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="NO" title="Text Cell" id="NV-c-name-cell">
+                                            <font key="font" metaFont="smallSystem"/>
+                                            <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                            <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                        </textFieldCell>
+                                        <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
+                                    </tableColumn>
+                                </tableColumns>
+                                <connections>
+                                    <outlet property="dataSource" destination="-2" id="NV-outline-ds"/>
+                                    <outlet property="delegate" destination="-2" id="NV-outline-dg"/>
+                                    <outlet property="menu" destination="NV-menu" id="NV-outline-menu"/>
+                                </connections>
+                            </outlineView>
+                        </subviews>
+                    </clipView>
+                    <scroller key="horizontalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="YES" id="NV-outline-sh">
+                        <rect key="frame" x="-100" y="-100" width="100" height="15"/>
+                        <autoresizingMask key="autoresizingMask"/>
+                    </scroller>
+                    <scroller key="verticalScroller" hidden="YES" verticalHuggingPriority="750" horizontal="NO" id="NV-outline-sv">
+                        <rect key="frame" x="-100" y="-100" width="15" height="100"/>
+                        <autoresizingMask key="autoresizingMask"/>
+                    </scroller>
+                </scrollView>
+                <button verticalHuggingPriority="750" id="NV-add">
+                    <rect key="frame" x="0" y="0" width="24" height="24"/>
+                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES"/>
+                    <buttonCell key="cell" type="smallSquare" title="+" bezelStyle="smallSquare" imagePosition="overlaps" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" inset="2" id="NV-add-cell">
+                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                        <font key="font" metaFont="system"/>
+                    </buttonCell>
+                    <connections>
+                        <action selector="showAddMenu:" target="-2" id="NV-add-a"/>
+                    </connections>
+                </button>
+                <button verticalHuggingPriority="750" id="NV-remove">
+                    <rect key="frame" x="23" y="0" width="24" height="24"/>
+                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES"/>
+                    <buttonCell key="cell" type="smallSquare" title="−" bezelStyle="smallSquare" imagePosition="overlaps" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" inset="2" id="NV-remove-cell">
+                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                        <font key="font" metaFont="system"/>
+                    </buttonCell>
+                    <connections>
+                        <action selector="removeItem:" target="-2" id="NV-remove-a"/>
+                    </connections>
+                </button>
+            </subviews>
+
+        </customView>
+        <menu title="Add" id="NV-add-menu">
+            <items>
+                <menuItem title="Add Service…" id="NV-a-service">
+                    <connections>
+                        <action selector="addService:" target="-2" id="NV-a-service-a"/>
+                    </connections>
+                </menuItem>
+                <menuItem title="Add Credential…" id="NV-a-credential">
+                    <connections>
+                        <action selector="addCredential:" target="-2" id="NV-a-credential-a"/>
+                    </connections>
+                </menuItem>
+            </items>
+        </menu>
+        <menu title="Item" id="NV-menu">
+            <items>
+                <menuItem title="New Request" id="NV-m-request">
+                    <connections>
+                        <action selector="newRequest:" target="-2" id="NV-m-request-a"/>
+                    </connections>
+                </menuItem>
+                <menuItem title="Open Description" id="NV-m-open">
+                    <connections>
+                        <action selector="openDescription:" target="-2" id="NV-m-open-a"/>
+                    </connections>
+                </menuItem>
+                <menuItem isSeparatorItem="YES" id="NV-menu-sep2"/>
+                <menuItem title="Edit…" id="NV-m-edit">
+                    <connections>
+                        <action selector="editItem:" target="-2" id="NV-m-edit-a"/>
+                    </connections>
+                </menuItem>
+                <menuItem title="Sign In" id="NV-m-signin">
+                    <connections>
+                        <action selector="signIn:" target="-2" id="NV-m-signin-a"/>
+                    </connections>
+                </menuItem>
+                <menuItem title="Remove" id="NV-m-remove">
+                    <connections>
+                        <action selector="removeItem:" target="-2" id="NV-m-remove-a"/>
+                    </connections>
+                </menuItem>
+                <menuItem isSeparatorItem="YES" id="NV-menu-sep6"/>
+                <menuItem title="Add Service…" id="NV-m-service">
+                    <connections>
+                        <action selector="addService:" target="-2" id="NV-m-service-a"/>
+                    </connections>
+                </menuItem>
+                <menuItem title="Add Credential…" id="NV-m-credential">
+                    <connections>
+                        <action selector="addCredential:" target="-2" id="NV-m-credential-a"/>
+                    </connections>
+                </menuItem>
+            </items>
+        </menu>
+    </objects>
+</document>

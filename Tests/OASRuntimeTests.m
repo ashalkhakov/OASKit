@@ -367,10 +367,13 @@ static NSString *KeyText(id test, NSString *name)
 
 @end
 
-@interface OASClientTests : XCTestCase
+@interface OASClientTests : XCTestCase <OASClientObserver>
 @end
 
 @implementation OASClientTests
+{
+  NSString *_transcript;
+}
 
 static NSDictionary *QueryOf(NSURL *URL)
 {
@@ -429,6 +432,38 @@ static OASAuthScheme *OAuthScheme(NSString *flowName)
   XCTAssertEqual([response status], 200);
   XCTAssertEqualObjects([response JSONWithError:NULL], @[ @1 ]);
   XCTAssertEqual([[transport requests] count], 2u);
+}
+
+- (void)client:(OASClient *)client didFinishExchange:(OASExchange *)exchange
+{
+  _transcript = [exchange transcript];
+}
+
+- (void)testTheTranscriptHidesCredentials
+{
+  OASService *service = [[OASService alloc] initWithBaseURL:[NSURL URLWithString:@"https://pets.example.com"]];
+  OASFakeTransport *transport = [[OASFakeTransport alloc] initWithAnswer:^OASFakeAnswer *(NSURLRequest *request, NSUInteger index) {
+    return [OASFakeAnswer status:200 headers:@{ @"Content-Type" : @"text/plain", @"Set-Cookie" : @"s=1" }
+                                 body:[@"fine" dataUsingEncoding:NSUTF8StringEncoding]];
+  }];
+  OASAPIKeyCredential *key = [[OASAPIKeyCredential alloc] initWithName:@"key"];
+  OASRequest *request = [OASRequest requestWithMethod:@"GET" path:@"/pets"];
+  OASClient *client;
+  NSError *error = nil;
+
+  [service setTransport:transport];
+  [service setSchemes:@{ @"apiKey" : [OASAuthScheme APIKeyNamed:@"api_key" in:OASParameterInQuery] }];
+  [key setSecret:@"sesame" named:@"key"];
+  [service setCredential:key forScheme:@"apiKey"];
+  [request addQueryName:@"limit" value:@"3"];
+  [request setSecurity:@[ @{ @"apiKey" : @[] } ]];
+  client = [[OASClient alloc] initWithService:service];
+  [client setObserver:self];
+  XCTAssertNotNil([client send:request error:&error], @"%@", error);
+  XCTAssertTrue([_transcript hasPrefix:@"GET /pets?limit=3&api_key=\u2022\u2022\u2022 HTTP/1.1\nHost: pets.example.com\n"], @"%@", _transcript);
+  XCTAssertFalse([_transcript containsString:@"sesame"]);
+  XCTAssertTrue([_transcript containsString:@"\nHTTP/1.1 200 "], @"%@", _transcript);
+  XCTAssertTrue([_transcript hasSuffix:@"\nfine\n"], @"%@", _transcript);
 }
 
 - (void)testClientCredentialsFetchedAndRenewedWhenRefused
