@@ -122,7 +122,8 @@ extension's `openapi.newRequest` command, in VS Code's `file/newFile` menu).
 Its options, as Xcode's, are the service and the operation: the service
 starts as the open description's, or the one selected in the API
 navigator. A window without services adds one there (**Add Service…**).
-**Create** opens the request untitled, as New Request on an operation does.
+**Create** opens the request untitled, as New Request on an operation does;
+**Previous** goes back to the template chooser, Request… selected.
 
 A new request starts with each required parameter's example or a sample
 of its schema, and a sample body. The line above the parameters shows the

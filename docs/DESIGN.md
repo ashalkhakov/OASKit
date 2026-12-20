@@ -341,7 +341,8 @@ changed, its text written only when it is saved or shown as text.
 - **Does:** gives UDCode the navigator, the bottom area's segment, the
   editors; runs a builder's request on Editor > Run; registers
   `openapi.newRequest` (File › New › File from Template…'s Request), which
-  shows `OASUNewRequestSheet` on the window.
+  shows `OASUNewRequestSheet` on the window; its Previous runs UDCode's
+  New File… (`welcome.showNewFileEntries`) with `openapi.newRequest`.
 - **Collaborates with:** `OASUDocument`, `OASUServices`, the view
   controllers.
 
@@ -441,7 +442,8 @@ changed, its text written only when it is saved or shown as text.
   and why there is nothing to create (no services, a description that does
   not read, no operations).
 - **Sends:** the service and operation chosen; Add Service… to
-  `OASUServiceSheet`, the service added to `OASUServices`.
+  `OASUServiceSheet`, the service added to `OASUServices`; Previous to
+  its owner, which goes back to the template chooser.
 
 ### OASUImportSheet — controller
 

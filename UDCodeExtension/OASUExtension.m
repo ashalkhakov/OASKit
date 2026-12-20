@@ -50,13 +50,20 @@ NSString *const OASUNewRequestCommand = @"openapi.newRequest";
   return service;
 }
 
-- (void)newRequestInWorkbench:(id<UDWorkbench>)workbench
+- (OASUNewRequestSheet *)newRequestInWorkbench:(id<UDWorkbench>)workbench
 {
   OASUServices *services = [self servicesOf:workbench];
   OASUNewRequestSheet *sheet = [[OASUNewRequestSheet alloc] initWithServices:services service:[self currentServiceOf:workbench]];
   __weak OASUExtension *weakSelf = self;
+  __weak id<UDWorkbench> weakWorkbench = workbench;
 
   _newRequestSheet = sheet;
+  [sheet setPrevious:^{
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [[UDCommandRegistry sharedRegistry] executeCommand:UDCommandShowNewFileEntries workbench:weakWorkbench
+                                               arguments:@[ OASUNewRequestCommand ]];
+    });
+  }];
   [sheet beginSheetForWindow:[workbench window] done:^(OASUService *service, OASOperation *operation) {
     OASUExtension *strongSelf = weakSelf;
 
@@ -65,6 +72,7 @@ NSString *const OASUNewRequestCommand = @"openapi.newRequest";
     if (strongSelf != nil)
       strongSelf->_newRequestSheet = nil;
   }];
+  return sheet;
 }
 
 - (void)extensionWillUnload:(NSBundle *)bundle

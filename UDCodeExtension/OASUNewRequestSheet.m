@@ -8,6 +8,7 @@
 @property (nonatomic, readwrite, weak) IBOutlet NSPopUpButton *operationPopup;
 @property (nonatomic, readwrite, weak) IBOutlet NSTextField *problemLabel;
 @property (nonatomic, readwrite, weak) IBOutlet NSButton *createButton;
+@property (nonatomic, readwrite, weak) IBOutlet NSButton *previousButton;
 @end
 
 @implementation OASUNewRequestSheet
@@ -42,6 +43,7 @@
 {
   _done = [done copy];
   _parent = window;
+  [_previousButton setHidden:_previous == nil];
   if (window != nil)
     [window beginSheet:_sheet completionHandler:nil];
   else
@@ -159,6 +161,15 @@
 - (IBAction)cancel:(id)sender
 {
   [self endWithService:nil operation:nil];
+}
+
+- (IBAction)goPrevious:(id)sender
+{
+  void (^previous)(void) = _previous;
+
+  [self endWithService:nil operation:nil];
+  if (previous != nil)
+    previous();
 }
 
 @end

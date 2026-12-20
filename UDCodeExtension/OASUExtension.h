@@ -3,7 +3,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class OASUService, OASUServices;
+@class OASUNewRequestSheet, OASUService, OASUServices;
 
 /* UDCode's API Workbench extension (docs/UDCODE.md). A description (a
  * .yaml, .yml or .json file whose top level has openapi) opens as its
@@ -24,8 +24,9 @@ FOUNDATION_EXPORT NSString *const OASUNewRequestCommand;
  * navigator's selection's; nil: the window's first. */
 - (nullable OASUService *)currentServiceOf:(id<UDWorkbench>)workbench;
 /* Request: its options (OASUNewRequestSheet) on the window, then the
- * request, untitled. */
-- (void)newRequestInWorkbench:(id<UDWorkbench>)workbench;
+ * request, untitled; their Previous runs New File… again, Request
+ * selected. The options on show. */
+- (OASUNewRequestSheet *)newRequestInWorkbench:(id<UDWorkbench>)workbench;
 @end
 
 NS_ASSUME_NONNULL_END

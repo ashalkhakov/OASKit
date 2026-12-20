@@ -57,6 +57,11 @@
   [_shownURLs addObject:url];
 }
 
+- (UDCodeDocument *)selectedDocument
+{
+  return nil;
+}
+
 - (void)showDocumentAsText:(UDCodeDocument *)document
 {
 }
@@ -820,6 +825,41 @@ static NSString *const OASUTestCollection =
   [self petstore];
   [sheet chooseService:[_services serviceNamed:@"Petstore"]];
   XCTAssertTrue([[sheet createButton] isEnabled]);
+}
+
+/* Previous ends the options and runs New File… again, Request selected,
+ * for the window; without a Previous to run, it is hidden. */
+- (void)testNewRequestOptionsGoBackToTheChooser
+{
+  OASUExtension *extension = [[OASUExtension alloc] init];
+  OASUNewRequestSheet *sheet;
+  __block id ranFor = nil;
+  __block NSArray *ranWith = nil;
+  NSDate *until = [NSDate dateWithTimeIntervalSinceNow:5];
+  OASUNewRequestSheet *plain = [[OASUNewRequestSheet alloc] initWithServices:_services service:nil];
+
+  [plain beginSheetForWindow:nil done:^(OASUService *service, OASOperation *operation) {}];
+  XCTAssertTrue([[plain previousButton] isHidden]);
+  [plain cancel:nil];
+
+  [[UDCommandRegistry sharedRegistry] registerCommand:UDCommandShowNewFileEntries
+                                              handler:^id(id<UDWorkbench> workbench, NSArray *arguments) {
+    ranFor = workbench;
+    ranWith = arguments;
+    return nil;
+  }];
+  [extension extensionDidLoad:[NSBundle bundleForClass:[OASUExtension class]]];
+  sheet = [extension newRequestInWorkbench:(id<UDWorkbench>)_workbench];
+  XCTAssertNotNil(sheet);
+  XCTAssertFalse([[sheet previousButton] isHidden]);
+  XCTAssertEqualObjects([[sheet previousButton] title], @"Previous");
+  [sheet goPrevious:nil];
+  XCTAssertFalse([[sheet sheet] isVisible]);
+  while (ranWith == nil && [until timeIntervalSinceNow] > 0)
+    [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+  XCTAssertEqual(ranFor, _workbench);
+  XCTAssertEqualObjects(ranWith, @[ OASUNewRequestCommand ]);
+  XCTAssertEqual([[_workbench opened] count], 0u);
 }
 
 @end
