@@ -16,6 +16,7 @@
 #import "OASUCredentialSheet.h"
 #import "OASUCredentialFieldRow.h"
 #import "OASUImportSheet.h"
+#import "OASUNewRequestSheet.h"
 
 /* The window's side, as much of it as the extension asks of: its project
  * (a folder of the test's own, or none), its window, and what it was
@@ -734,6 +735,91 @@ static NSString *const OASUTestCollection =
   XCTAssertTrue([[[[[_workbench opened] firstObject] textModel] getValue] containsString:@"listPets"]);
   [navigator openDescription:nil];
   XCTAssertEqualObjects([[[[_workbench shownURLs] firstObject] URLByResolvingSymlinksInPath] path], [[_description URLByResolvingSymlinksInPath] path]);
+}
+
+#pragma mark File › New › File from Template…'s Request
+
+/* Its command in the file/newFile menu (LanguageInfo.plist), registered as
+ * the extension loads. */
+- (void)testNewRequestIsInFileNewsMenu
+{
+  NSString *path = [[NSBundle bundleForClass:[OASUExtension class]] pathForResource:@"LanguageInfo" ofType:@"plist"];
+  NSDictionary *contributes = [[NSDictionary dictionaryWithContentsOfFile:path] objectForKey:@"contributes"];
+  UDCommandRegistry *commands = [[UDCommandRegistry alloc] init];
+  NSArray<UDMenuEntry *> *entries;
+
+  XCTAssertNotNil(contributes, @"%@", path);
+  [commands addContributions:contributes source:@"API Workbench"];
+  entries = [commands entriesOfMenu:UDMenuNewFile];
+  XCTAssertEqualObjects([entries valueForKey:@"command"], @[ OASUNewRequestCommand ]);
+  XCTAssertEqualObjects([entries valueForKey:@"title"], @[ @"Request…" ]);
+  XCTAssertEqualObjects([entries valueForKey:@"group"], @[ @"OpenAPI" ]);
+  [[[OASUExtension alloc] init] extensionDidLoad:[NSBundle bundleForClass:[OASUExtension class]]];
+  XCTAssertTrue([[UDCommandRegistry sharedRegistry] hasCommand:OASUNewRequestCommand]);
+}
+
+/* Its options: the window's services, the chosen one's operations; Create
+ * gives the service and operation chosen, and the request opens untitled,
+ * to that operation. */
+- (void)testNewRequestOptionsAreTheServicesOperations
+{
+  OASUService *petstore = [self petstore];
+  OASDocument *description = [_services descriptionOfService:petstore error:NULL];
+  OASUNewRequestSheet *sheet = [[OASUNewRequestSheet alloc] initWithServices:_services service:nil];
+  __block OASUService *chosenService = nil;
+  __block OASOperation *chosenOperation = nil;
+  OASOperation *second;
+
+  XCTAssertNotNil(sheet);
+  XCTAssertEqualObjects([[sheet servicePopup] itemTitles], @[ @"Petstore" ]);
+  XCTAssertEqual([sheet chosenService], petstore);
+  XCTAssertEqual([[sheet operationPopup] numberOfItems], (NSInteger)[[description operations] count]);
+  XCTAssertGreaterThan([[description operations] count], 1u);
+  second = [[description operations] objectAtIndex:1];
+  XCTAssertEqualObjects([[[sheet operationPopup] itemAtIndex:1] title], [second choiceTitle]);
+  XCTAssertTrue([[sheet createButton] isEnabled]);
+  XCTAssertEqualObjects([[sheet problemLabel] stringValue], @"");
+
+  [[sheet operationPopup] selectItemAtIndex:1];
+  [sheet operationChosen:nil];
+  [sheet beginSheetForWindow:nil done:^(OASUService *service, OASOperation *operation) {
+    chosenService = service;
+    chosenOperation = operation;
+  }];
+  [sheet create:nil];
+  XCTAssertEqual(chosenService, petstore);
+  XCTAssertEqualObjects([chosenOperation pointer], [second pointer]);
+
+  [_services openNewRequestForOperation:chosenOperation service:chosenService];
+  XCTAssertEqual([[_workbench opened] count], 1u);
+  XCTAssertEqualObjects([[[[_workbench opened] firstObject] textModel] getValue],
+                        [[OASRequestFile fileForOperation:second service:@"Petstore"] text]);
+}
+
+/* A window without services: nothing to create, and why; Cancel gives
+ * nothing. */
+- (void)testNewRequestOptionsWithoutServicesAskForOne
+{
+  OASUNewRequestSheet *sheet = [[OASUNewRequestSheet alloc] initWithServices:_services service:nil];
+  __block BOOL done = NO;
+  __block OASOperation *chosenOperation = nil;
+
+  XCTAssertNotNil(sheet);
+  XCTAssertNil([sheet chosenService]);
+  XCTAssertFalse([[sheet servicePopup] isEnabled]);
+  XCTAssertFalse([[sheet createButton] isEnabled]);
+  XCTAssertTrue([[[sheet problemLabel] stringValue] hasPrefix:@"This window has no services"]);
+  [sheet beginSheetForWindow:nil done:^(OASUService *service, OASOperation *operation) {
+    done = YES;
+    chosenOperation = operation;
+  }];
+  [sheet cancel:nil];
+  XCTAssertTrue(done);
+  XCTAssertNil(chosenOperation);
+
+  [self petstore];
+  [sheet chooseService:[_services serviceNamed:@"Petstore"]];
+  XCTAssertTrue([[sheet createButton] isEnabled]);
 }
 
 @end

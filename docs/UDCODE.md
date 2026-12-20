@@ -117,6 +117,13 @@ A request is an `.oasreq` file, built in the request builder:
 - the body's media type and its text: JSON for JSON media types, and for
   form and multipart bodies a JSON object of the fields.
 
+**File > New > File from Template…** lists **Request…** under OpenAPI (the
+extension's `openapi.newRequest` command, in VS Code's `file/newFile` menu).
+Its options, as Xcode's, are the service and the operation: the service
+starts as the open description's, or the one selected in the API
+navigator. A window without services adds one there (**Add Service…**).
+**Create** opens the request untitled, as New Request on an operation does.
+
 A new request starts with each required parameter's example or a sample
 of its schema, and a sample body. The line above the parameters shows the
 request as it will be sent, or why it cannot be sent yet. For example, a

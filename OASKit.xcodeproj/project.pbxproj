@@ -43,13 +43,16 @@
 		32178DEC147B0DA1AB5E8627 /* OASUCredentialSheet.m */ = { isa = PBXBuildFile; fileRef = F6307EAE642A855FBE7E521D /* OASUCredentialSheet.m */; };
 		32CE094951EA57A23AD9F3CC /* OASCallingTests.m */ = { isa = PBXBuildFile; fileRef = 3E66ACE280ECF2DAB301D371 /* OASCallingTests.m */; };
 		33786E10C566373120A2EDCB /* OASUServiceSheet.m */ = { isa = PBXBuildFile; fileRef = DCE75272F1FE754ADB1488D9 /* OASUServiceSheet.m */; };
+		F440025D903630288FC159F5 /* OASUNewRequestSheet.m */ = { isa = PBXBuildFile; fileRef = D5657E8DBCF40F6F8499F240 /* OASUNewRequestSheet.m */; };
 		353BA8965138CD9281B7503C /* OASRuntimeDefines.h */ = { isa = PBXBuildFile; fileRef = A1AD07FCE8C0F97B45F0AD34 /* OASRuntimeDefines.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		3744DE694C113D5D15665722 /* OASImportTests.m */ = { isa = PBXBuildFile; fileRef = 419ED67447DA51410F74DEB0 /* OASImportTests.m */; };
 		386B5666AF3B19F42AA85075 /* OASCalling.m */ = { isa = PBXBuildFile; fileRef = 826546722AB7A9681BA03696 /* OASCalling.m */; };
 		3B138B004433E3AD041EF47D /* OASUServiceSheet.xib */ = { isa = PBXBuildFile; fileRef = 2D20B111F24D9143ADA487A4 /* OASUServiceSheet.xib */; };
+		C55CE0A668ABD0971ECA59FE /* OASUNewRequestSheet.xib */ = { isa = PBXBuildFile; fileRef = CADE06783D903BD0D0991CBF /* OASUNewRequestSheet.xib */; };
 		3C79B571F4D51D75398B7A84 /* OASUBuilderViewController.m */ = { isa = PBXBuildFile; fileRef = 7425492AD7F856B70C5F60E1 /* OASUBuilderViewController.m */; };
 		3DC0A187B0F892EB14CB59D8 /* OASCalling.h */ = { isa = PBXBuildFile; fileRef = 83D04C11CE7B216ABA43CC33 /* OASCalling.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		3E757FCFA90F94B5EBFBCF7E /* LanguageInfo.plist */ = { isa = PBXBuildFile; fileRef = 4ECFA44188876ABF8AD66F95 /* LanguageInfo.plist */; };
+		B6A1C0DE0000000000000001 /* LanguageInfo.plist */ = { isa = PBXBuildFile; fileRef = 4ECFA44188876ABF8AD66F95 /* LanguageInfo.plist */; };
 		3F57061140AA6371450116A1 /* OASGeneratorTests.m */ = { isa = PBXBuildFile; fileRef = BEA2739BA87A74D8EB875922 /* OASGeneratorTests.m */; };
 		43907F351B0E01BCBDE668F0 /* OASModel.h */ = { isa = PBXBuildFile; fileRef = C11BC23AA039F9452D2BE14F /* OASModel.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		45F84239ECC5FDCE280D10F3 /* OASUInspectorViewController.m */ = { isa = PBXBuildFile; fileRef = 7DA9BD110487EB5BE8668C4A /* OASUInspectorViewController.m */; };
@@ -69,6 +72,7 @@
 		67145B7DE0B97080663B90A1 /* OASJournal.h */ = { isa = PBXBuildFile; fileRef = 4994DB67C62ECBB4CFD0BF61 /* OASJournal.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		6A3662145F2175D66653BFF1 /* scanner.c */ = { isa = PBXBuildFile; fileRef = 1D9B7C461487131650D11B83 /* scanner.c */; settings = {COMPILER_FLAGS = "-fvisibility=hidden -Wno-unused-value -Wno-shorten-64-to-32 -Wno-comma -Wno-strict-prototypes -Wno-conditional-uninitialized"; }; };
 		6C617A0D10C236C1163D6955 /* OASUServiceSheet.m */ = { isa = PBXBuildFile; fileRef = DCE75272F1FE754ADB1488D9 /* OASUServiceSheet.m */; };
+		6E071D4E3CCDEC3F391AC183 /* OASUNewRequestSheet.m */ = { isa = PBXBuildFile; fileRef = D5657E8DBCF40F6F8499F240 /* OASUNewRequestSheet.m */; };
 		6CD150B706D92863EFE9B980 /* OASCollectionReaders.m */ = { isa = PBXBuildFile; fileRef = 6BD2B57E8D168B62C3C3F12B /* OASCollectionReaders.m */; };
 		72DDB3ED53D3097315A9ECF5 /* OASEditor.m */ = { isa = PBXBuildFile; fileRef = EBDB173314EF62458756BE96 /* OASEditor.m */; };
 		73783DD82558AD0C54746129 /* UDPieceTable.xcframework */ = { isa = PBXBuildFile; fileRef = 9F6AC23EDC8443F7E0919750 /* UDPieceTable.xcframework */; };
@@ -116,6 +120,7 @@
 		C5893631028BA9BA07E406AD /* OASProblem.h */ = { isa = PBXBuildFile; fileRef = 4FE076034881178F6FA3EBA9 /* OASProblem.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		C5E76EC359B0A357770ACB7B /* OASUBuilder.xib */ = { isa = PBXBuildFile; fileRef = 5BF587E3A8E4AEF11CC5839D /* OASUBuilder.xib */; };
 		C60D2A4ACEFF3D03DCB828FE /* OASUServiceSheet.xib */ = { isa = PBXBuildFile; fileRef = 2D20B111F24D9143ADA487A4 /* OASUServiceSheet.xib */; };
+		72A816345BFBD9D4A1979B63 /* OASUNewRequestSheet.xib */ = { isa = PBXBuildFile; fileRef = CADE06783D903BD0D0991CBF /* OASUNewRequestSheet.xib */; };
 		C745483E18FF9FD407CD5AAB /* OASUCredentialField.xib */ = { isa = PBXBuildFile; fileRef = C15E1624C7DF57B13242A695 /* OASUCredentialField.xib */; };
 		C74743F403DAE7CE6F2E6A94 /* OASTestSupport.m */ = { isa = PBXBuildFile; fileRef = 2219A21948465566BC0A6801 /* OASTestSupport.m */; };
 		CA23812E4662CDA930CAAB6E /* OASUNavigatorViewController.m */ = { isa = PBXBuildFile; fileRef = CC903E7B76A3194C3641523D /* OASUNavigatorViewController.m */; };
@@ -240,7 +245,9 @@
 		2A3D8D35C5D80944B889A7A4 /* OASUExtension.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASUExtension.m; path = UDCodeExtension/OASUExtension.m; sourceTree = "<group>"; };
 		2C1FFD18B41CE239F7C81753 /* Fixtures */ = { isa = PBXFileReference; lastKnownFileType = folder; name = Fixtures; path = Tests/Fixtures; sourceTree = "<group>"; };
 		2D20B111F24D9143ADA487A4 /* OASUServiceSheet.xib */ = { isa = PBXFileReference; lastKnownFileType = file.xib; name = OASUServiceSheet.xib; path = UDCodeExtension/OASUServiceSheet.xib; sourceTree = "<group>"; };
+		CADE06783D903BD0D0991CBF /* OASUNewRequestSheet.xib */ = { isa = PBXFileReference; lastKnownFileType = file.xib; name = OASUNewRequestSheet.xib; path = UDCodeExtension/OASUNewRequestSheet.xib; sourceTree = "<group>"; };
 		302BB4320C1AFF1D6AF8C801 /* OASUServiceSheet.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASUServiceSheet.h; path = UDCodeExtension/OASUServiceSheet.h; sourceTree = "<group>"; };
+		CF0D4D74C737FB32411FBFA6 /* OASUNewRequestSheet.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASUNewRequestSheet.h; path = UDCodeExtension/OASUNewRequestSheet.h; sourceTree = "<group>"; };
 		30896F005431DEEC5973B2BD /* OASKitTests.xctest */ = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OASKitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		37381CD0115D2D289B8CE383 /* OASRuntime.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASRuntime.h; path = Source/OASRuntime/include/OASRuntime/OASRuntime.h; sourceTree = "<group>"; };
 		37C324868906BAB74E12FA66 /* LSPKit.xcframework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = LSPKit.xcframework; path = .deps/LSPKit.xcframework; sourceTree = "<group>"; };
@@ -336,6 +343,7 @@
 		CF93C01A13460708828E5243 /* OASJSONValues.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = OASJSONValues.h; path = Source/OASRuntime/include/OASRuntime/OASJSONValues.h; sourceTree = "<group>"; };
 		D9D7514456E2CBCBDC801893 /* oas-gen.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "oas-gen.m"; path = "Tools/oas-gen.m"; sourceTree = "<group>"; };
 		DCE75272F1FE754ADB1488D9 /* OASUServiceSheet.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASUServiceSheet.m; path = UDCodeExtension/OASUServiceSheet.m; sourceTree = "<group>"; };
+		D5657E8DBCF40F6F8499F240 /* OASUNewRequestSheet.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASUNewRequestSheet.m; path = UDCodeExtension/OASUNewRequestSheet.m; sourceTree = "<group>"; };
 		DDBA8DBC94ECBE0C99BE2ADE /* OASParameterStyle.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OASParameterStyle.m; path = Source/OASRuntime/OASParameterStyle.m; sourceTree = "<group>"; };
 		E330EEBB009E22B269CF3D4F /* Info.plist */ = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = UDCodeExtension/Resources/Info.plist; sourceTree = "<group>"; };
 		E57714A119F95D25248ACD7D /* OASRuntime.framework */ = { isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = OASRuntime.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -630,8 +638,11 @@
 				7947E7C1198E890360025181 /* OASUServices.h */,
 				1908EE9E7D55D6C44854CD57 /* OASUServices.m */,
 				302BB4320C1AFF1D6AF8C801 /* OASUServiceSheet.h */,
+				CF0D4D74C737FB32411FBFA6 /* OASUNewRequestSheet.h */,
 				DCE75272F1FE754ADB1488D9 /* OASUServiceSheet.m */,
+				D5657E8DBCF40F6F8499F240 /* OASUNewRequestSheet.m */,
 				2D20B111F24D9143ADA487A4 /* OASUServiceSheet.xib */,
+				CADE06783D903BD0D0991CBF /* OASUNewRequestSheet.xib */,
 				A00EFBA0280C1685B51B3502 /* package.json */,
 				49707794A8924E9A7549E42A /* Tests */,
 			);
@@ -872,6 +883,7 @@
 				23627017D5A381645058B06B /* OASUNavigator.xib */,
 				8E4DD1A924846522CD6F55F9 /* OASUImportSheet.xib */,
 				3B138B004433E3AD041EF47D /* OASUServiceSheet.xib */,
+				C55CE0A668ABD0971ECA59FE /* OASUNewRequestSheet.xib */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -888,6 +900,8 @@
 				CC1824D1712A2A179303B3A2 /* OASUNavigator.xib */,
 				293CB29BB7F54645F9CAF133 /* OASUImportSheet.xib */,
 				C60D2A4ACEFF3D03DCB828FE /* OASUServiceSheet.xib */,
+				B6A1C0DE0000000000000001 /* LanguageInfo.plist */,
+				72A816345BFBD9D4A1979B63 /* OASUNewRequestSheet.xib */,
 				28F518CEA9C80B28CD68F0B0 /* petstore.yaml */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1008,6 +1022,7 @@
 				55826288DD1F373913EAD664 /* OASUNavigatorViewController.m */,
 				1D1D0D4BF492BA832A679184 /* OASUImportSheet.m */,
 				33786E10C566373120A2EDCB /* OASUServiceSheet.m */,
+				F440025D903630288FC159F5 /* OASUNewRequestSheet.m */,
 				2E57AB8C596225D81047F9F1 /* OASUServices.m */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1027,6 +1042,7 @@
 				CA23812E4662CDA930CAAB6E /* OASUNavigatorViewController.m */,
 				BB2A7569BF1CA84ACF0773C4 /* OASUImportSheet.m */,
 				6C617A0D10C236C1163D6955 /* OASUServiceSheet.m */,
+				6E071D4E3CCDEC3F391AC183 /* OASUNewRequestSheet.m */,
 				1093C62E6473209271B0AAD0 /* OASUServices.m */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

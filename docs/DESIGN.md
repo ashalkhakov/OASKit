@@ -336,9 +336,12 @@ changed, its text written only when it is saved or shown as text.
 - **Knows:** each window's `OASUServices`.
 - **Decides:** whether a file is a description (its custom document) and
   which editor a document gets (the description editor, or the builder for
-  an `.oasreq`).
+  an `.oasreq`); the service a new request starts on (the open
+  description's, else the navigator's selection's).
 - **Does:** gives UDCode the navigator, the bottom area's segment, the
-  editors; runs a builder's request on Editor > Run.
+  editors; runs a builder's request on Editor > Run; registers
+  `openapi.newRequest` (File › New › File from Template…'s Request), which
+  shows `OASUNewRequestSheet` on the window.
 - **Collaborates with:** `OASUDocument`, `OASUServices`, the view
   controllers.
 
@@ -373,7 +376,8 @@ changed, its text written only when it is saved or shown as text.
   when one is there already; its credentials added, secrets to the store);
   adds a curl command's requests to a service's description (in its editor,
   as one step, when it is open); finds a service's request files and
-  writes it as a Postman collection.
+  writes it as a Postman collection; opens a new request to an operation,
+  untitled (the navigator's, the editor's and File › New's New Request).
 - **Collaborates with:** `OASService`, `OASClient` (its observer is the wire
   log), `OASCredential`, `OASUSecretStore` (`OASSecretStoring` over UDCode's
   credential store), `OASCollection`, `OASUDocument`.
@@ -429,6 +433,15 @@ changed, its text written only when it is saved or shown as text.
   (an `OASUCredentialFieldRow` each), its problems once adding is tried.
 - **Send:** the service or credential typed, or what is missing; a
   credential's draft, its secrets moved to its store when it is added.
+
+### OASUNewRequestSheet — controller
+
+- **Shows:** File › New's options for a request, as Xcode's "Choose options
+  for your new file": the window's services, the chosen one's operations,
+  and why there is nothing to create (no services, a description that does
+  not read, no operations).
+- **Sends:** the service and operation chosen; Add Service… to
+  `OASUServiceSheet`, the service added to `OASUServices`.
 
 ### OASUImportSheet — controller
 

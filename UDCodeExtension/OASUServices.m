@@ -532,6 +532,14 @@ static NSError *OASUServicesError(NSString *message)
   return import;
 }
 
+- (void)openNewRequestForOperation:(OASOperation *)operation service:(OASUService *)service
+{
+  OASRequestFile *file = [OASRequestFile fileForOperation:operation service:[service name]];
+
+  [_workbench openUntitledDocumentWithText:[file text] languageMode:@"oasreq"
+                                      name:[[operation operationId] ?: @"Request" stringByAppendingPathExtension:@"oasreq"]];
+}
+
 - (NSArray<OASNamedRequest *> *)requestFilesOfService:(OASUService *)service
 {
   NSURL *folder = [[self descriptionURLOfService:service] URLByDeletingLastPathComponent];
@@ -720,6 +728,17 @@ static NSError *OASUServicesError(NSString *message)
       done(failure);
     });
   }];
+}
+
+@end
+
+@implementation OASOperation (OASUChoosing)
+
+- (NSString *)choiceTitle
+{
+  NSString *title = [NSString stringWithFormat:@"%@ %@", [[self method] uppercaseString], [self path]];
+
+  return [self operationId] ? [NSString stringWithFormat:@"%@ — %@", title, [self operationId]] : title;
 }
 
 @end

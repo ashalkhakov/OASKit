@@ -345,16 +345,13 @@ static NSString *const OASUCredentialsHeading = @"Credentials";
 {
   OASUServices *services = _services;
   id item = [self selectedItem];
-  OASRequestFile *file;
 
   if (![item isKindOfClass:[OASOperation class]])
     {
       NSBeep();
       return;
     }
-  file = [OASRequestFile fileForOperation:item service:[[self serviceOfItem:item] name]];
-  [[services workbench] openUntitledDocumentWithText:[file text] languageMode:@"oasreq"
-                                                name:[[item operationId] ?: @"Request" stringByAppendingPathExtension:@"oasreq"]];
+  [services openNewRequestForOperation:item service:[self serviceOfItem:item]];
 }
 
 - (IBAction)openDescription:(id)sender
