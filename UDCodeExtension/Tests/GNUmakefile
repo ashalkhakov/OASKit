@@ -29,6 +29,7 @@ OpenAPITests_OBJC_FILES = \
 	../OASUInspectorViewController.m \
 	../OASUNavigatorViewController.m \
 	../OASUImportSheet.m \
+	../OASUNewRequestSheet.m \
 	../OASUServiceSheet.m \
 	../OASUServices.m \
 	../../Tests/OASFakeService.m
@@ -41,6 +42,8 @@ OpenAPITests_RESOURCE_FILES = \
 	../OASUInspector.xib \
 	../OASUNavigator.xib \
 	../OASUImportSheet.xib \
+	../OASUNewRequestSheet.xib \
+	../Resources/LanguageInfo.plist \
 	../OASUServiceSheet.xib \
 	../../Tests/Fixtures/petstore.yaml
 

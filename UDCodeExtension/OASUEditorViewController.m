@@ -376,16 +376,13 @@ static UDDiagnosticSource const OASUIssueSource = @"openapi";
   OASOperation *operation = [self selectedOperation];
   OASUServices *services = _services;
   OASUService *service = [_document fileURL] ? [services serviceOfDescriptionURL:[_document fileURL]] : nil;
-  OASRequestFile *file;
 
   if (operation == nil)
     {
       NSBeep();
       return;
     }
-  file = [OASRequestFile fileForOperation:operation service:[service name]];
-  [[services workbench] openUntitledDocumentWithText:[file text] languageMode:@"oasreq"
-                                                name:[[operation operationId] ?: @"Request" stringByAppendingPathExtension:@"oasreq"]];
+  [services openNewRequestForOperation:operation service:service];
 }
 
 - (IBAction)showAsText:(id)sender

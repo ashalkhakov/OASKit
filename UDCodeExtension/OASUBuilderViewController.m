@@ -125,11 +125,7 @@
   [_operationPopup removeAllItems];
   for (OASOperation *operation in [_description operations])
     {
-      NSString *title = [NSString stringWithFormat:@"%@ %@", [[operation method] uppercaseString], [operation path]];
-
-      if ([operation operationId])
-        title = [NSString stringWithFormat:@"%@ — %@", title, [operation operationId]];
-      [_operationPopup addItemWithTitle:title];
+      [_operationPopup addItemWithTitle:[operation choiceTitle]];
       [[_operationPopup lastItem] setRepresentedObject:operation];
     }
   if (chosen != nil)

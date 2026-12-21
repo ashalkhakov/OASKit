@@ -138,6 +138,9 @@ FOUNDATION_EXPORT NSString *const OASUAnswerKey;
  * Nil, and why, when the description does not read or the requests cannot
  * be described; the description is unchanged then. */
 - (nullable OASImport *)addCollection:(OASCollection *)collection toService:(OASUService *)service error:(NSError **)error;
+/* A new request to the operation, sent to the service, its required
+ * parameters' examples and a sample body in it: untitled, in the window. */
+- (void)openNewRequestForOperation:(OASOperation *)operation service:(nullable OASUService *)service;
 /* Its request files: the .oasreq files under its description's folder
  * that name it, their paths from there. */
 - (NSArray<OASNamedRequest *> *)requestFilesOfService:(OASUService *)service;
@@ -151,6 +154,11 @@ FOUNDATION_EXPORT NSString *const OASUAnswerKey;
 /* The last answer, for the Results pane opened later. */
 @property (nonatomic, readonly, nullable) OASUAnswer *lastAnswer;
 
+@end
+
+/* An operation as a popup lists it: GET /pets/{id} — getPet. */
+@interface OASOperation (OASUChoosing)
+- (NSString *)choiceTitle;
 @end
 
 NS_ASSUME_NONNULL_END

@@ -5,12 +5,18 @@
 #import "OASUNavigatorViewController.h"
 #import "OASUBottomViewController.h"
 #import "OASUBuilderViewController.h"
+#import "OASUNewRequestSheet.h"
+#import <UDCodeKit/UDCommands.h>
 #import <UDCodeKit/UDCodeDocument.h>
 #import <UDCodeKit/UDLanguageMode.h>
 #import <UDCodeKit/UDFileSystemProvider.h>
 
+NSString *const OASUNewRequestCommand = @"openapi.newRequest";
+
 @implementation OASUExtension
 {
+  /* The New Request options on show. */
+  OASUNewRequestSheet *_newRequestSheet;
   /* Each window's services, and their navigators. */
   NSMapTable *_windows;
   NSMapTable *_navigators;
@@ -23,6 +29,50 @@
   _windows = [NSMapTable weakToStrongObjectsMapTable];
   _navigators = [NSMapTable weakToStrongObjectsMapTable];
   _builders = [NSMapTable weakToWeakObjectsMapTable];
+  __weak OASUExtension *weakSelf = self;
+  [[UDCommandRegistry sharedRegistry] registerCommand:OASUNewRequestCommand
+                                              handler:^id(id<UDWorkbench> workbench, NSArray *arguments) {
+    if (workbench != nil)
+      [weakSelf newRequestInWorkbench:workbench];
+    return nil;
+  }];
+}
+
+- (OASUService *)currentServiceOf:(id<UDWorkbench>)workbench
+{
+  OASUServices *services = [self servicesOf:workbench];
+  NSURL *open = [[workbench selectedDocument] fileURL];
+  OASUService *service = open ? [services serviceOfDescriptionURL:open] : nil;
+  OASUNavigatorViewController *navigator = [_navigators objectForKey:services];
+
+  if (service == nil && navigator != nil)
+    service = [navigator serviceOfItem:[navigator selectedItem]];
+  return service;
+}
+
+- (OASUNewRequestSheet *)newRequestInWorkbench:(id<UDWorkbench>)workbench
+{
+  OASUServices *services = [self servicesOf:workbench];
+  OASUNewRequestSheet *sheet = [[OASUNewRequestSheet alloc] initWithServices:services service:[self currentServiceOf:workbench]];
+  __weak OASUExtension *weakSelf = self;
+  __weak id<UDWorkbench> weakWorkbench = workbench;
+
+  _newRequestSheet = sheet;
+  [sheet setPrevious:^{
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [[UDCommandRegistry sharedRegistry] executeCommand:UDCommandShowNewFileEntries workbench:weakWorkbench
+                                               arguments:@[ OASUNewRequestCommand ]];
+    });
+  }];
+  [sheet beginSheetForWindow:[workbench window] done:^(OASUService *service, OASOperation *operation) {
+    OASUExtension *strongSelf = weakSelf;
+
+    if (operation != nil)
+      [services openNewRequestForOperation:operation service:service];
+    if (strongSelf != nil)
+      strongSelf->_newRequestSheet = nil;
+  }];
+  return sheet;
 }
 
 - (void)extensionWillUnload:(NSBundle *)bundle
